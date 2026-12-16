@@ -27,6 +27,7 @@ h1{font-size:clamp(34px,6vw,52px)}
 #bottles i{display:block;aspect-ratio:1/2.4;border-radius:3px 3px 2px 2px;background:var(--gold)}
 #bottles i.off{background:rgba(255,255,255,.12)}
 .lbl{color:var(--mute);font-size:14px}
+.inst{min-height:40px;border-radius:99px;border:1px solid var(--gold);background:none;color:var(--gold2);padding:0 16px;cursor:pointer;font-size:14px}
 .edit{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;padding:6px 0;font-size:14px}
 main.wrap{padding-top:28px;padding-bottom:60px}
 .big,.kpis b,.total b{font-variant-numeric:lining-nums tabular-nums}
@@ -104,7 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="stock">
    <div class="row">
     <div><div class="lbl">Bottiglie in magazzino</div><div class="big" id="left">–<span id="of"></span></div></div>
-    <button class="edit" id="editStock" type="button">Modifica scorta iniziale</button>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="inst" id="inst" type="button" hidden>Installa come app</button><button class="edit" id="editStock" type="button">Modifica scorta iniziale</button></div>
    </div>
    <div id="bottles" aria-hidden="true"></div>
   </div>
@@ -320,6 +321,21 @@ $("iniOk").onclick=async()=>{
 
 function setAccess(){const a=$("access");if(!db){a.textContent="Non collegato: accedi a Claude per usare il registro.";a.style.color="var(--red)"}else if(!canWrite){a.textContent="Accesso in sola lettura.";a.style.color="var(--red)"}else{a.textContent="";}}
 renderStock();
+
+function drawIcon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle="#2a1880";x.beginPath();x.roundRect(0,0,256,256,56);x.fill();
+ x.fillStyle="#e8a800";x.beginPath();x.roundRect(108,34,40,46,8);x.fill();
+ x.beginPath();x.moveTo(108,78);x.lineTo(148,78);x.quadraticCurveTo(196,98,196,140);x.lineTo(196,206);x.quadraticCurveTo(196,224,178,224);x.lineTo(78,224);x.quadraticCurveTo(60,224,60,206);x.lineTo(60,140);x.quadraticCurveTo(60,98,108,78);x.fill();
+ x.fillStyle="#2a1880";x.font="600 72px Georgia,serif";x.textAlign="center";x.textBaseline="middle";x.fillText("F",128,166);
+ return c.toDataURL("image/png")}
+(async()=>{
+ const d=await use("desktop");if(!d)return;
+ if(d.app&&d.app.dock){d.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+ const b=$("inst");
+ const offer=st=>{if(st==="opened"||st==="cancelled")return;const open=st==="installed"&&d.install.open;
+  if(open||st==="available"){b.hidden=false;b.textContent=open?"Apri l'app":"Installa come app";b.onclick=()=>d.install[open?"open":"request"]().then(offer,()=>{})}else b.hidden=true};
+ try{offer(await d.install.state())}catch{}
+})();
 
 (async()=>{
  db=await use("db");
