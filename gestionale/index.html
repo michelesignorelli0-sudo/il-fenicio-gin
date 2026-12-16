@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto e lo storico delle vendite. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto e lo storico delle vendite. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +47,10 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold2);outline-
 .qty input{border:0!important;border-radius:0!important;text-align:center;height:100%!important}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .seg .opt{min-height:48px;text-align:center}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ops{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 16px}
+.ops span{font-size:14px;color:var(--mute);background:var(--card2);border-radius:99px;padding:4px 12px}
+.ops b{color:var(--ink);font-weight:500}
 .check{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--ink);font-size:15px;cursor:pointer}
 .check input{width:22px;height:22px;accent-color:var(--gold)}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 14px;padding-top:16px;border-top:1px solid var(--line)}
@@ -86,7 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="brand">
    <small>Il Fenicio Gin</small>
    <h1>Registro vendite</h1>
-   <p>Le vendite fuori dal sito: inserite cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute vengono tolte dal magazzino.</p>
+   <p>Le vendite fuori dal sito: inserite operatore, cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute vengono tolte dal magazzino.</p>
   </div>
   <div class="stock">
    <div class="row">
@@ -102,6 +106,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
  <div class="grid">
   <form class="card" id="f" novalidate>
    <h2>Nuova vendita</h2>
+   <label>Operatore</label>
+   <div class="seg three" id="operatori"></div>
    <label for="cliente">Nome cliente</label>
    <input type="text" id="cliente" autocomplete="off" placeholder="Es. Bar Centrale">
    <label>Prodotto</label>
@@ -132,6 +138,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div><span class="lbl">Bottiglie vendute</span><b id="kBot">0</b></div>
     <div><span class="lbl">Vendite</span><b id="kNum">0</b></div>
    </div>
+   <div class="ops" id="ops"></div>
    <div class="tools">
     <input type="text" id="cerca" placeholder="Cerca cliente…" aria-label="Cerca cliente">
     <button class="btn" type="button" id="csv">Scarica CSV</button>
@@ -157,6 +164,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 {
 const PRODOTTI=[{n:"Gin per amici",p:40},{n:"Bottiglia gin",p:41.9},{n:"Gin con box",p:45},{n:"Altro",p:null}];
 const METODI=["Carta","Bonifico"];
+const OPERATORI=["Mike","Licio","Ste"];
 const use=n=>(window.claude&&window.claude.use)?window.claude.use(n):Promise.resolve(null);
 const $=id=>document.getElementById(id);
 const eur=n=>"€ "+(Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -164,11 +172,14 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 
-let db=null,sales=[],iniziale=222,prod=null,metodo=null,canWrite=true,loaded=false;
+let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false;
 
 $("prods").innerHTML=PRODOTTI.map((p,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false"><b>${p.n}</b><span>${p.p==null?"prezzo libero":eur(p.p)}</span></button>`).join("");
 $("metodi").innerHTML=METODI.map(m=>`<button type="button" class="opt" data-m="${m}" aria-pressed="false">${m}</button>`).join("");
+$("operatori").innerHTML=OPERATORI.map(o=>`<button type="button" class="opt" data-o="${o}" aria-pressed="false">${o}</button>`).join("");
 $("data").value=today();
+try{const o=localStorage.getItem("fenicio-operatore");if(OPERATORI.includes(o)){operatore=o;pick($("operatori"),$("operatori").querySelector(`[data-o="${o}"]`))}}catch{}
+$("operatori").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;operatore=b.dataset.o;pick($("operatori"),b);try{localStorage.setItem("fenicio-operatore",operatore)}catch{}upd()});
 
 function pick(group,btn){for(const b of group.querySelectorAll(".opt"))b.setAttribute("aria-pressed",b===btn?"true":"false")}
 $("prods").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;prod=PRODOTTI[+b.dataset.i];pick($("prods"),b);if(prod.p!=null)$("prezzo").value=prod.p;else{$("prezzo").value="";$("prezzo").focus()}upd()});
@@ -183,7 +194,7 @@ const left=()=>iniziale-sold();
 function upd(){
  const q=parseInt($("qta").value)||0,p=parseFloat($("prezzo").value);
  $("tot").textContent=eur(q*(isNaN(p)?0:p));
- const ok=db&&canWrite&&$("cliente").value.trim()&&prod&&metodo&&q>0&&!isNaN(p)&&p>=0;
+ const ok=db&&canWrite&&$("cliente").value.trim()&&operatore&&prod&&metodo&&q>0&&!isNaN(p)&&p>=0;
  $("save").disabled=!ok;
  const m=$("msg");
  if(loaded&&q>left()){m.className="msg err";m.textContent=`Attenzione: in magazzino ne restano solo ${left()}.`}
@@ -206,10 +217,11 @@ function render(){
  $("kVend").textContent=eur(vend);$("kDue").textContent=eur(due);
  $("kDue").className=due>0?"warn":"";
  $("kBot").textContent=sold();$("kNum").textContent=sales.length;
+ $("ops").innerHTML=OPERATORI.map(o=>{const r=sales.filter(s=>s.operatore===o);return `<span>${o}: <b>${r.reduce((a,s)=>a+s.qta,0)} bott. · ${eur(r.reduce((a,s)=>a+s.qta*s.prezzo,0))}</b></span>`}).join("");
  const q=$("cerca").value.trim().toLowerCase();
  const rows=sales.filter(s=>!q||String(s.cliente).toLowerCase().includes(q));
  $("list").innerHTML=rows.length?rows.map(s=>`<li class="sale" data-id="${esc(s.id)}">
-  <div><div class="who">${esc(s.cliente)}</div><div class="det">${esc(fmtD(s.data))} · ${esc(s.qta)} × ${esc(s.prodotto)} a ${esc(eur(s.prezzo))} · ${esc(s.metodo)}${s.nota?" · "+esc(s.nota):""}</div></div>
+  <div><div class="who">${esc(s.cliente)}</div><div class="det">${esc(fmtD(s.data))} · ${esc(s.qta)} × ${esc(s.prodotto)} a ${esc(eur(s.prezzo))} · ${esc(s.metodo)}${s.operatore?" · venduta da "+esc(s.operatore):""}${s.nota?" · "+esc(s.nota):""}</div></div>
   <div class="amt">${esc(eur(s.qta*s.prezzo))}</div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
   ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
@@ -240,7 +252,7 @@ function fail(err){
 
 $("f").addEventListener("submit",async e=>{
  e.preventDefault();if($("save").disabled)return;
- const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:parseInt($("qta").value),prezzo:Math.round(parseFloat($("prezzo").value)*100)/100,metodo,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:Date.now()};
+ const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:parseInt($("qta").value),prezzo:Math.round(parseFloat($("prezzo").value)*100)/100,metodo,operatore,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:Date.now()};
  $("save").disabled=true;
  try{
   await db.collection("vendite").add(s);
@@ -252,10 +264,10 @@ $("f").addEventListener("submit",async e=>{
 });
 
 function csv(){
- const head=["Data","Cliente","Prodotto","Quantità","Prezzo","Totale","Metodo","Stato","Nota"];
+ const head=["Data","Operatore","Cliente","Prodotto","Quantità","Prezzo","Totale","Metodo","Stato","Nota"];
  const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const num=n=>String(n).replace(".",",");
- return [head.join(";"),...sales.map(s=>[fmtD(s.data),s.cliente,s.prodotto,s.qta,num(s.prezzo),num(Math.round(s.qta*s.prezzo*100)/100),s.metodo,s.pagato?"Incassato":"Da incassare",s.nota].map(q).join(";"))].join("\n");
+ return [head.join(";"),...sales.map(s=>[fmtD(s.data),s.operatore,s.cliente,s.prodotto,s.qta,num(s.prezzo),num(Math.round(s.qta*s.prezzo*100)/100),s.metodo,s.pagato?"Incassato":"Da incassare",s.nota].map(q).join(";"))].join("\n");
 }
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(csv());$("copy").textContent="Copiato ✓"}catch{$("copy").textContent="Copia non riuscita"}setTimeout(()=>$("copy").textContent="Copia",2000)};
 $("csv").onclick=async()=>{
@@ -278,7 +290,7 @@ renderStock();
  if(!db){$("loading").textContent="Accedi a Claude per vedere e registrare le vendite.";return}
  const t=setTimeout(()=>{$("status").textContent="Le vendite non sono ancora raggiungibili: controlla la connessione."},10000);
  db.collection("vendite").orderBy("creato","desc").onSnapshot(snap=>{
-  sales=snap.docs.map(d=>{const x=d.data()||{};return{id:d.id,cliente:x.cliente??"",prodotto:x.prodotto??"",qta:Number(x.qta)||0,prezzo:Number(x.prezzo)||0,metodo:x.metodo??"",data:x.data??"",nota:x.nota??"",pagato:x.pagato!==false,creato:x.creato||0}});
+  sales=snap.docs.map(d=>{const x=d.data()||{};return{id:d.id,cliente:x.cliente??"",prodotto:x.prodotto??"",qta:Number(x.qta)||0,prezzo:Number(x.prezzo)||0,metodo:x.metodo??"",operatore:x.operatore??"",data:x.data??"",nota:x.nota??"",pagato:x.pagato!==false,creato:x.creato||0}});
   sales.sort((a,b)=>(b.data||"").localeCompare(a.data||"")||b.creato-a.creato);
   if(!snap.metadata.fromCache){clearTimeout(t);$("status").textContent="";loaded=true}
   render();
