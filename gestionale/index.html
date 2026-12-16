@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo, andamento mensile, riepilogo per prodotto e cliente e carichi di magazzino. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo e per metodo di pagamento (solo carta o solo bonifico), andamento mensile, riepilogo per prodotto e cliente e carichi di magazzino. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -170,6 +170,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <section class="card">
    <h2>Vendite</h2>
    <div class="chips" id="periodi"></div>
+   <div class="chips" id="metF" role="group" aria-label="Metodo di pagamento"></div>
    <div class="cash">
     <div class="net"><div><span class="lbl">Incasso netto senza IVA</span><b id="kImp">€ 0,00</b></div><small>lordo − commissioni carta − IVA 22%</small></div>
     <div><span class="lbl">Incasso lordo</span><b id="kInc">€ 0,00</b></div>
@@ -197,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
  <section class="card stats">
   <h2>Andamento</h2>
   <div class="sgrid">
-   <div><h3>Ultimi 6 mesi</h3><div class="bars" id="mesi"></div></div>
+   <div><h3>Ultimi 6 mesi <span class="lbl" id="mesiLbl"></span></h3><div class="bars" id="mesi"></div></div>
    <div><h3>Per prodotto <span class="lbl" id="perLbl"></span></h3><div class="bars" id="perProd"></div>
     <h3 style="margin-top:22px">Clienti migliori <span class="lbl" id="cliLbl"></span></h3><div class="bars" id="topCli"></div></div>
   </div>
@@ -233,7 +234,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 
-let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",soloDue=false,undoSale=null,toastT=0;
+let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",metodoF="tutti",soloDue=false,undoSale=null,toastT=0;
 const LOW=20;
 const PERIODI=[["oggi","Oggi"],["sett","7 giorni"],["mese","Questo mese"],["anno","Quest'anno"],["tutto","Tutto"]];
 const MESI=["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
@@ -249,6 +250,9 @@ $("data").value=today();
 $("periodi").innerHTML=PERIODI.map(([k,l])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${k===periodo}">${l}</button>`).join("");
 try{const p=localStorage.getItem("fenicio-periodo");if(PERIODI.some(x=>x[0]===p)){periodo=p;for(const b of $("periodi").children)b.setAttribute("aria-pressed",b.dataset.p===p)}}catch{}
 $("periodi").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;periodo=b.dataset.p;for(const c of $("periodi").children)c.setAttribute("aria-pressed",c===b);try{localStorage.setItem("fenicio-periodo",periodo)}catch{}render()});
+const MF=[["tutti","Tutti i pagamenti"],["Carta","Solo carta"],["Bonifico","Solo bonifico"]];
+$("metF").innerHTML=MF.map(([k,l])=>`<button type="button" class="chip" data-mf="${k}" aria-pressed="${k===metodoF}">${l}</button>`).join("");
+$("metF").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;metodoF=b.dataset.mf;for(const c of $("metF").children)c.setAttribute("aria-pressed",c===b);render()});
 $("soloDue").onclick=()=>{soloDue=!soloDue;$("soloDue").setAttribute("aria-pressed",soloDue);render()};
 try{const o=localStorage.getItem("fenicio-operatore");if(OPERATORI.includes(o)){operatore=o;pick($("operatori"),$("operatori").querySelector(`[data-o="${o}"]`))}}catch{}
 $("operatori").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;operatore=b.dataset.o;pick($("operatori"),b);try{localStorage.setItem("fenicio-operatore",operatore)}catch{}upd()});
@@ -294,7 +298,7 @@ function renderStock(){
 
 function render(){
  renderStock();
- const ps=sales.filter(inPeriod);
+ const ps=sales.filter(s=>inPeriod(s)&&(metodoF==="tutti"||s.metodo===metodoF));
  const vend=ps.reduce((a,s)=>a+s.qta*s.prezzo,0);
  const due=ps.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
  const paid=ps.filter(s=>s.pagato),inc=paid.reduce((a,s)=>a+s.qta*s.prezzo,0),fees=paid.reduce((a,s)=>a+fee(s),0);
@@ -311,7 +315,7 @@ function render(){
   <div class="amt">${esc(eur(s.qta*s.prezzo))}<div class="det">senza IVA ${esc(eur(s.qta*s.prezzo-fee(s)-iva(s.qta*s.prezzo)))}</div></div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
   ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini" data-a="edit">Modifica</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
-  :`<li class="empty">${sales.length?"Nessuna vendita in questo periodo o con questa ricerca.":canWrite?"Ancora nessuna vendita: registrate la prima con il modulo.":"Accedi con il tuo account per vedere le vendite."}</li>`;
+  :`<li class="empty">${sales.length?"Nessuna vendita con questi filtri.":canWrite?"Ancora nessuna vendita: registrate la prima con il modulo.":"Accedi con il tuo account per vedere le vendite."}</li>`;
  $("clienti").innerHTML=[...new Set(sales.map(s=>s.cliente).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it")).map(c=>`<option value="${esc(c)}">`).join("");
  stats(ps);cliHint();
  upd();
@@ -322,8 +326,8 @@ function bars(el,items,fmt){const max=Math.max(1,...items.map(i=>i.v));
  $(el).innerHTML=items.length?items.map(i=>`<div class="bar"><span>${esc(i.l)}</span><span class="tr"><i style="width:${(i.v/max*100).toFixed(1)}%"></i></span><b>${esc(fmt(i))}</b></div>`).join(""):'<p class="lbl" style="margin:0">Nessuna vendita.</p>'}
 function stats(ps){
  const d=new Date(),ms=[];for(let k=5;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);ms.push({key:x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"),l:MESI[x.getMonth()]+" "+String(x.getFullYear()).slice(2)})}
- bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key);return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
- const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase();$("perLbl").textContent="· "+lbl;$("cliLbl").textContent="· "+lbl;
+ bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
+ const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase()+(metodoF==="tutti"?"":" · solo "+metodoF.toLowerCase());$("perLbl").textContent="· "+lbl;$("mesiLbl").textContent=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase();$("cliLbl").textContent="· "+lbl;
  bars("perProd",PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return{l:p.n,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}).filter(i=>i.v>0),i=>i.v+" bott. · "+eur(i.e));
  const by={};for(const s of ps){const k=s.cliente||"—";by[k]=(by[k]||0)+s.qta*s.prezzo}
  bars("topCli",Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([l,v])=>({l,v})),i=>eur(i.v));
