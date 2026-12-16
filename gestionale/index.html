@@ -56,7 +56,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold2);outline-
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 14px;padding-top:16px;border-top:1px solid var(--line)}
 .total b{font-family:"Cormorant Garamond",serif;font-size:40px;color:var(--gold2)}
 .go{width:100%;min-height:54px;border:0;border-radius:12px;background:var(--gold);color:#1a0f00;font-weight:600;font-size:17px;cursor:pointer}
-.go:disabled{opacity:.5;cursor:not-allowed}
+.go:disabled,.go.dim{opacity:.55}
 .msg{min-height:24px;margin-top:10px;font-size:15px}
 .msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:18px}
@@ -115,6 +115,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
  <div class="grid">
   <form class="card" id="f" novalidate>
    <h2>Nuova vendita</h2>
+   <p class="note" id="access" style="margin:-6px 0 4px"></p>
    <label>Operatore</label>
    <div class="seg three" id="operatori"></div>
    <label for="cliente">Nome cliente</label>
@@ -123,9 +124,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <div class="prods" id="prods"></div>
    <div class="two">
     <div><label for="qta">Quantità</label>
-     <div class="qty"><button type="button" id="minus" aria-label="Meno">−</button><input type="number" id="qta" min="1" step="1" value="1" inputmode="numeric"><button type="button" id="plus" aria-label="Più">+</button></div></div>
+     <div class="qty"><button type="button" id="minus" aria-label="Meno">−</button><input type="text" id="qta" value="1" inputmode="numeric" autocomplete="off"><button type="button" id="plus" aria-label="Più">+</button></div></div>
     <div><label for="prezzo">Prezzo a bottiglia (€)</label>
-     <input type="number" id="prezzo" min="0" step="0.01" inputmode="decimal"></div>
+     <input type="text" id="prezzo" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
    </div>
    <label>Metodo di pagamento</label>
    <div class="seg" id="metodi"></div>
@@ -136,7 +137,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <label class="check"><input type="checkbox" id="pagato" checked> Già incassato</label>
    <div class="total"><span>Totale</span><b id="tot">€ 0,00</b></div>
    <div class="netline" id="netline" hidden><span><span id="feeTxt"></span>IVA 22%: <span id="ivaF"></span></span><span>Netto senza IVA: <b id="netto"></b></span></div>
-   <button class="go" id="save" type="submit" disabled>Registra vendita</button>
+   <button class="go" id="save" type="submit">Registra vendita</button>
    <div class="msg" id="msg" role="status"></div>
   </form>
 
@@ -203,22 +204,26 @@ try{const o=localStorage.getItem("fenicio-operatore");if(OPERATORI.includes(o)){
 $("operatori").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;operatore=b.dataset.o;pick($("operatori"),b);try{localStorage.setItem("fenicio-operatore",operatore)}catch{}upd()});
 
 function pick(group,btn){for(const b of group.querySelectorAll(".opt"))b.setAttribute("aria-pressed",b===btn?"true":"false")}
-$("prods").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;prod=PRODOTTI[+b.dataset.i];pick($("prods"),b);if(prod.p!=null)$("prezzo").value=prod.p;else{$("prezzo").value="";$("prezzo").focus()}upd()});
+$("prods").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;prod=PRODOTTI[+b.dataset.i];pick($("prods"),b);if(prod.p!=null)$("prezzo").value=prod.p.toFixed(2).replace(".",",");else{$("prezzo").value="";$("prezzo").focus()}upd()});
 $("metodi").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;metodo=b.dataset.m;pick($("metodi"),b);upd()});
-$("minus").onclick=()=>{$("qta").value=Math.max(1,(parseInt($("qta").value)||1)-1);upd()};
-$("plus").onclick=()=>{$("qta").value=(parseInt($("qta").value)||0)+1;upd()};
+$("minus").onclick=()=>{$("qta").value=Math.max(1,(qty()||1)-1);upd()};
+$("plus").onclick=()=>{$("qta").value=qty()+1;upd()};
 for(const id of["cliente","qta","prezzo"])$(id).addEventListener("input",upd);
 
 const sold=()=>sales.reduce((a,s)=>a+(Number(s.qta)||0),0);
 const left=()=>iniziale-sold();
 
+const num=v=>{v=String(v||"").trim().replace(/\s|€/g,"");if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return v===""?NaN:Number(v)};
+const qty=()=>{const n=num($("qta").value);return Number.isInteger(n)?n:0};
+function missing(){const q=qty(),p=num($("prezzo").value),m=[];
+ if(!operatore)m.push("l'operatore");if(!$("cliente").value.trim())m.push("il nome del cliente");if(!prod)m.push("il prodotto");
+ if(!(q>0))m.push("una quantità valida");if(isNaN(p)||p<0)m.push("il prezzo");if(!metodo)m.push("il metodo di pagamento");return m}
 function upd(){
- const q=parseInt($("qta").value)||0,p=parseFloat($("prezzo").value);
+ const q=qty(),p=num($("prezzo").value);
  const t=q*(isNaN(p)?0:p);$("tot").textContent=eur(t);
  const f=metodo==="Carta"?Math.round(t*FEE*100)/100:0;
  $("netline").hidden=!(t>0);$("feeTxt").textContent=f?"Carta 1,95%: − "+eur(f)+" · ":"";$("ivaF").textContent="− "+eur(iva(t));$("netto").textContent=eur(t-f-iva(t));
- const ok=db&&canWrite&&$("cliente").value.trim()&&operatore&&prod&&metodo&&q>0&&!isNaN(p)&&p>=0;
- $("save").disabled=!ok;
+ $("save").classList.toggle("dim",!(db&&canWrite&&!missing().length));
  const m=$("msg");
  if(loaded&&q>left()){m.className="msg err";m.textContent=`Attenzione: in magazzino ne restano solo ${left()}.`}
  else if(m.classList.contains("err"))m.textContent="";
@@ -271,14 +276,18 @@ $("list").addEventListener("click",async e=>{
 
 function fail(err){
  const m=$("msg");m.className="msg err";
- if(err&&err.code==="invalid_argument"){canWrite=false;m.textContent="Non hai il permesso di modificare: chiedi al proprietario l'accesso come collaboratore.";render()}
+ if(err&&err.code==="invalid_argument"){canWrite=false;setAccess();m.textContent="Salvataggio rifiutato: il tuo accesso non permette di scrivere. Chiedi a chi ha creato l'app di invitarti via email come Editor.";render()}
  else if(err&&err.code==="quota_exceeded")m.textContent="Spazio esaurito: eliminate qualche vendita vecchia.";
- else m.textContent="Salvataggio non riuscito, riprova tra poco.";
+ else m.textContent="Salvataggio non riuscito ("+((err&&err.code)||"errore")+"), riprova tra poco.";
 }
 
 $("f").addEventListener("submit",async e=>{
  e.preventDefault();if($("save").disabled)return;
- const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:parseInt($("qta").value),prezzo:Math.round(parseFloat($("prezzo").value)*100)/100,metodo,operatore,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:Date.now()};
+ const m=$("msg");
+ if(!db){m.className="msg err";m.textContent="Non sei collegato al registro: accedi a Claude e apri l'app dall'invito ricevuto.";return}
+ if(!canWrite){m.className="msg err";m.textContent="Il tuo accesso è di sola lettura: chiedi a chi ha creato l'app di invitarti come Editor.";return}
+ const miss=missing();if(miss.length){m.className="msg err";m.textContent="Manca "+miss.join(", ")+".";return}
+ const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:qty(),prezzo:Math.round(num($("prezzo").value)*100)/100,metodo,operatore,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:Date.now()};
  $("save").disabled=true;
  try{
   await db.collection("vendite").add(s);
@@ -309,10 +318,12 @@ $("iniOk").onclick=async()=>{
  try{await db.doc("impostazioni/magazzino").set({iniziale:v});$("dlg").close()}catch(err){$("dlg").close();fail(err)}
 };
 
+function setAccess(){const a=$("access");if(!db){a.textContent="Non collegato: accedi a Claude per usare il registro.";a.style.color="var(--red)"}else if(!canWrite){a.textContent="Accesso in sola lettura.";a.style.color="var(--red)"}else{a.textContent="";}}
 renderStock();
 
 (async()=>{
  db=await use("db");
+ setAccess();
  if(!db){$("loading").textContent="Accedi a Claude per vedere e registrare le vendite.";return}
  const t=setTimeout(()=>{$("status").textContent="Le vendite non sono ancora raggiungibili: controlla la connessione."},10000);
  db.collection("vendite").orderBy("creato","desc").onSnapshot(snap=>{
@@ -322,7 +333,7 @@ renderStock();
   render();
  },err=>{clearTimeout(t);$("status").textContent="Impossibile caricare le vendite."});
  db.doc("impostazioni/magazzino").onSnapshot(s=>{const v=s.exists?Number(s.data().iniziale):NaN;iniziale=v>=0?v:222;render()},()=>{});
- try{const u=await use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;$("f").querySelectorAll("input,button").forEach(x=>x.disabled=true);$("editStock").hidden=true;$("msg").className="msg";$("msg").textContent="Non hai accesso a questo registro: chiedi a chi l'ha creato di invitarti come collaboratore.";render()}}}catch{}
+ try{const u=await use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;setAccess();$("editStock").hidden=true;$("msg").className="msg err";$("msg").textContent="Il tuo accesso non permette di registrare vendite: chiedi a chi ha creato l'app di invitarti via email come Editor.";render()}}}catch{}
  upd();
 })();
 }
