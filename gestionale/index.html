@@ -209,7 +209,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
  <section class="card stats">
   <h2>Andamento</h2>
   <div class="sgrid">
-   <div><h3>Ultimi 6 mesi <span class="lbl" id="mesiLbl"></span></h3><div class="bars" id="mesi"></div></div>
+   <div><h3>Ultimi 6 mesi <span class="lbl" id="mesiLbl"></span></h3><div class="bars" id="mesi"></div>
+    <h3 style="margin-top:22px">Bottiglie per operatore <span class="lbl" id="opLbl"></span></h3><div class="bars" id="perOp"></div></div>
    <div><h3>Per prodotto <span class="lbl" id="perLbl"></span></h3><div class="bars" id="perProd"></div>
     <h3 style="margin-top:22px">Clienti migliori <span class="lbl" id="cliLbl"></span></h3><div class="bars" id="topCli"></div></div>
   </div>
@@ -354,6 +355,8 @@ function stats(ps){
  bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
  const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase()+(metodoF==="tutti"?"":" · solo "+metodoF.toLowerCase());$("perLbl").textContent="· "+lbl;$("mesiLbl").textContent=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase();$("cliLbl").textContent="· "+lbl;
  bars("perProd",PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return{l:p.n,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}).filter(i=>i.v>0),i=>i.v+" bott. · "+eur(i.e));
+ $("opLbl").textContent="· "+lbl;
+ bars("perOp",OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o),b=r.filter(s=>s.prodotto===BOX).reduce((a,s)=>a+s.qta,0),v=r.reduce((a,s)=>a+s.qta,0);return{l:o,v,b,e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}),i=>i.v+" bott. ("+i.b+" con box, "+(i.v-i.b)+" senza) · "+eur(i.e));
  const by={};for(const s of ps){const k=s.cliente||"—";by[k]=(by[k]||0)+s.qta*s.prezzo}
  bars("topCli",Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([l,v])=>({l,v})),i=>eur(i.v));
 }
