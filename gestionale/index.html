@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto e lo storico delle vendite. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e lo storico delle vendite. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -63,6 +63,13 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold2);outline-
 .kpis div{background:var(--card);padding:14px}
 .kpis b{display:block;font-family:"Cormorant Garamond",serif;font-size:28px;line-height:1.1}
 .kpis .warn{color:var(--red)}
+.cash{background:var(--band);border:1px solid var(--gold);border-radius:14px;padding:16px 18px;margin-bottom:14px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}
+.cash b{display:block;font-family:"Cormorant Garamond",serif;font-weight:700;line-height:1.05;font-variant-numeric:lining-nums tabular-nums}
+.cash .net b{font-size:40px;color:var(--gold2)}
+.cash div:not(.net) b{font-size:24px}
+.cash .fee b{color:var(--red)}
+.netline{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:-8px 0 14px}
+@media(max-width:520px){.cash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cash .net{grid-column:1/-1}}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .tools input{flex:1 1 180px;height:44px}
 .btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 14px;cursor:pointer;font-size:15px}
@@ -126,12 +133,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    </div>
    <label class="check"><input type="checkbox" id="pagato" checked> Già incassato</label>
    <div class="total"><span>Totale</span><b id="tot">€ 0,00</b></div>
+   <div class="netline" id="netline" hidden><span>Commissione carta 1,95%: <span id="fee"></span></span><span>Netto: <b id="netto"></b></span></div>
    <button class="go" id="save" type="submit" disabled>Registra vendita</button>
    <div class="msg" id="msg" role="status"></div>
   </form>
 
   <section class="card">
    <h2>Vendite</h2>
+   <div class="cash">
+    <div class="net"><span class="lbl">Incasso netto</span><b id="kNet">€ 0,00</b></div>
+    <div><span class="lbl">Incasso lordo</span><b id="kInc">€ 0,00</b></div>
+    <div class="fee"><span class="lbl">Commissioni carta 1,95%</span><b id="kFee">€ 0,00</b></div>
+   </div>
    <div class="kpis">
     <div><span class="lbl">Venduto</span><b id="kVend">€ 0</b></div>
     <div><span class="lbl">Da incassare</span><b id="kDue">€ 0</b></div>
@@ -164,6 +177,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 {
 const PRODOTTI=[{n:"Gin per amici",p:40},{n:"Bottiglia gin",p:41.9},{n:"Gin con box",p:45},{n:"Altro",p:null}];
 const METODI=["Carta","Bonifico"];
+const FEE=0.0195;
+const fee=s=>s.metodo==="Carta"?Math.round(s.qta*s.prezzo*FEE*100)/100:0;
 const OPERATORI=["Mike","Licio","Ste"];
 const use=n=>(window.claude&&window.claude.use)?window.claude.use(n):Promise.resolve(null);
 const $=id=>document.getElementById(id);
@@ -193,7 +208,9 @@ const left=()=>iniziale-sold();
 
 function upd(){
  const q=parseInt($("qta").value)||0,p=parseFloat($("prezzo").value);
- $("tot").textContent=eur(q*(isNaN(p)?0:p));
+ const t=q*(isNaN(p)?0:p);$("tot").textContent=eur(t);
+ const f=metodo==="Carta"?Math.round(t*FEE*100)/100:0;
+ $("netline").hidden=!(metodo==="Carta"&&t>0);$("fee").textContent="− "+eur(f);$("netto").textContent=eur(t-f);
  const ok=db&&canWrite&&$("cliente").value.trim()&&operatore&&prod&&metodo&&q>0&&!isNaN(p)&&p>=0;
  $("save").disabled=!ok;
  const m=$("msg");
@@ -214,6 +231,8 @@ function render(){
  renderStock();
  const vend=sales.reduce((a,s)=>a+s.qta*s.prezzo,0);
  const due=sales.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
+ const paid=sales.filter(s=>s.pagato),inc=paid.reduce((a,s)=>a+s.qta*s.prezzo,0),fees=paid.reduce((a,s)=>a+fee(s),0);
+ $("kInc").textContent=eur(inc);$("kFee").textContent="− "+eur(fees);$("kNet").textContent=eur(inc-fees);
  $("kVend").textContent=eur(vend);$("kDue").textContent=eur(due);
  $("kDue").className=due>0?"warn":"";
  $("kBot").textContent=sold();$("kNum").textContent=sales.length;
@@ -222,7 +241,7 @@ function render(){
  const rows=sales.filter(s=>!q||String(s.cliente).toLowerCase().includes(q));
  $("list").innerHTML=rows.length?rows.map(s=>`<li class="sale" data-id="${esc(s.id)}">
   <div><div class="who">${esc(s.cliente)}</div><div class="det">${esc(fmtD(s.data))} · ${esc(s.qta)} × ${esc(s.prodotto)} a ${esc(eur(s.prezzo))} · ${esc(s.metodo)}${s.operatore?" · venduta da "+esc(s.operatore):""}${s.nota?" · "+esc(s.nota):""}</div></div>
-  <div class="amt">${esc(eur(s.qta*s.prezzo))}</div>
+  <div class="amt">${esc(eur(s.qta*s.prezzo))}${fee(s)?`<div class="det">netto ${esc(eur(s.qta*s.prezzo-fee(s)))}</div>`:""}</div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
   ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
   :`<li class="empty">${sales.length?"Nessuna vendita trovata.":"Ancora nessuna vendita: registrate la prima con il modulo."}</li>`;
@@ -264,10 +283,10 @@ $("f").addEventListener("submit",async e=>{
 });
 
 function csv(){
- const head=["Data","Operatore","Cliente","Prodotto","Quantità","Prezzo","Totale","Metodo","Stato","Nota"];
+ const head=["Data","Operatore","Cliente","Prodotto","Quantità","Prezzo","Totale","Commissione carta","Netto","Metodo","Stato","Nota"];
  const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const num=n=>String(n).replace(".",",");
- return [head.join(";"),...sales.map(s=>[fmtD(s.data),s.operatore,s.cliente,s.prodotto,s.qta,num(s.prezzo),num(Math.round(s.qta*s.prezzo*100)/100),s.metodo,s.pagato?"Incassato":"Da incassare",s.nota].map(q).join(";"))].join("\n");
+ return [head.join(";"),...sales.map(s=>[fmtD(s.data),s.operatore,s.cliente,s.prodotto,s.qta,num(s.prezzo),num(Math.round(s.qta*s.prezzo*100)/100),num(fee(s)),num(Math.round((s.qta*s.prezzo-fee(s))*100)/100),s.metodo,s.pagato?"Incassato":"Da incassare",s.nota].map(q).join(";"))].join("\n");
 }
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(csv());$("copy").textContent="Copiato ✓"}catch{$("copy").textContent="Copia non riuscita"}setTimeout(()=>$("copy").textContent="Copia",2000)};
 $("csv").onclick=async()=>{
