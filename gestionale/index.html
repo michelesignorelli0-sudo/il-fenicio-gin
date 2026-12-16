@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% e lo storico delle vendite. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo, andamento mensile, riepilogo per prodotto e cliente e carichi di magazzino. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -27,6 +27,28 @@ h1{font-size:clamp(34px,6vw,52px)}
 #bottles i{display:block;aspect-ratio:1/2.4;border-radius:3px 3px 2px 2px;background:var(--gold)}
 #bottles i.off{background:rgba(255,255,255,.12)}
 .lbl{color:var(--mute);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chip{min-height:38px;border-radius:99px;border:1px solid var(--line);background:none;padding:0 14px;cursor:pointer;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a0f00;font-weight:600}
+.chip.due[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.hint{font-size:14px;color:var(--gold2);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1880;border:1px solid var(--gold);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast button{min-height:40px;border-radius:8px;border:0;background:var(--gold);color:#1a0f00;font-weight:600;padding:0 14px;cursor:pointer}
+.editing{border-color:var(--gold)!important}
+.editbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(232,168,0,.12);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:14px;color:var(--gold2)}
+.editbar[hidden]{display:none}
+.stats{margin-top:28px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:12px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.bar b{font-weight:500;font-variant-numeric:tabular-nums}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+h3{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600;margin:0 0 12px}
+.low{color:var(--red)!important}
+@media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.bar{grid-template-columns:6em minmax(0,1fr);}.bar b{grid-column:1/-1;justify-self:end;margin-top:-6px}}
 .inst{min-height:40px;border-radius:99px;border:1px solid var(--gold);background:none;color:var(--gold2);padding:0 16px;cursor:pointer;font-size:14px}
 .edit{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;padding:6px 0;font-size:14px}
 main.wrap{padding-top:28px;padding-bottom:60px}
@@ -100,14 +122,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="brand">
    <small>Il Fenicio Gin</small>
    <h1>Registro vendite</h1>
-   <p>Le vendite fuori dal sito: inserite operatore, cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute vengono tolte dal magazzino.</p>
+   <p>Le vendite fuori dal sito: per ogni vendita operatore, cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute escono dal magazzino.</p>
   </div>
   <div class="stock">
    <div class="row">
     <div><div class="lbl">Bottiglie in magazzino</div><div class="big" id="left">–<span id="of"></span></div></div>
-    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="inst" id="inst" type="button" hidden>Installa come app</button><button class="edit" id="editStock" type="button">Modifica scorta iniziale</button></div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="inst" id="inst" type="button" hidden>Installa come app</button><button class="edit" id="editStock" type="button">Magazzino</button></div>
    </div>
    <div id="bottles" aria-hidden="true"></div>
+   <p class="lbl" id="lowmsg" style="margin:10px 0 0" hidden></p>
   </div>
  </div>
 </header>
@@ -115,12 +138,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <main class="wrap">
  <div class="grid">
   <form class="card" id="f" novalidate>
-   <h2>Nuova vendita</h2>
+   <h2 id="ftitle">Nuova vendita</h2>
+   <div class="editbar" id="editbar" hidden><span id="editTxt">Stai modificando una vendita</span><button type="button" class="mini" id="cancelEdit">Annulla modifica</button></div>
    <p class="note" id="access" style="margin:-6px 0 4px"></p>
    <label>Operatore</label>
    <div class="seg three" id="operatori"></div>
    <label for="cliente">Nome cliente</label>
-   <input type="text" id="cliente" autocomplete="off" placeholder="Es. Bar Centrale">
+   <input type="text" id="cliente" autocomplete="off" list="clienti" placeholder="Es. Bar Centrale"><datalist id="clienti"></datalist>
+   <div class="hint" id="cliHint"></div>
    <label>Prodotto</label>
    <div class="prods" id="prods"></div>
    <div class="two">
@@ -144,6 +169,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
   <section class="card">
    <h2>Vendite</h2>
+   <div class="chips" id="periodi"></div>
    <div class="cash">
     <div class="net"><div><span class="lbl">Incasso netto senza IVA</span><b id="kImp">€ 0,00</b></div><small>lordo − commissioni carta − IVA 22%</small></div>
     <div><span class="lbl">Incasso lordo</span><b id="kInc">€ 0,00</b></div>
@@ -160,6 +186,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <div class="ops" id="ops"></div>
    <div class="tools">
     <input type="text" id="cerca" placeholder="Cerca cliente…" aria-label="Cerca cliente">
+    <button class="chip due" type="button" id="soloDue" aria-pressed="false">Solo da incassare</button>
     <button class="btn" type="button" id="csv">Scarica CSV</button>
     <button class="btn" type="button" id="copy">Copia</button>
    </div>
@@ -167,17 +194,28 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <p class="note" id="status"></p>
   </section>
  </div>
+ <section class="card stats">
+  <h2>Andamento</h2>
+  <div class="sgrid">
+   <div><h3>Ultimi 6 mesi</h3><div class="bars" id="mesi"></div></div>
+   <div><h3>Per prodotto <span class="lbl" id="perLbl"></span></h3><div class="bars" id="perProd"></div>
+    <h3 style="margin-top:22px">Clienti migliori <span class="lbl" id="cliLbl"></span></h3><div class="bars" id="topCli"></div></div>
+  </div>
+ </section>
 </main>
 
 <dialog id="dlg">
- <h2 style="font-size:26px">Scorta iniziale</h2>
- <label for="ini">Bottiglie di partenza</label>
+ <h2 style="font-size:26px">Magazzino</h2>
+ <label for="carico">Carico nuove bottiglie (si sommano alla scorta)</label>
+ <input type="number" id="carico" min="0" step="1" placeholder="Es. 100">
+ <label for="ini">Oppure correggi le bottiglie di partenza</label>
  <input type="number" id="ini" min="0" step="1">
  <div style="display:flex;gap:10px;margin-top:16px">
   <button class="go" type="button" id="iniOk">Salva</button>
   <button class="btn" type="button" id="iniNo">Annulla</button>
  </div>
 </dialog>
+<div class="toast" id="toast" hidden role="status"><span id="toastTxt"></span><button type="button" id="undo">Annulla</button></div>
 
 <script>
 {
@@ -195,12 +233,23 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 
-let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false;
+let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",soloDue=false,undoSale=null,toastT=0;
+const LOW=20;
+const PERIODI=[["oggi","Oggi"],["sett","7 giorni"],["mese","Questo mese"],["anno","Quest'anno"],["tutto","Tutto"]];
+const MESI=["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function inPeriod(s){const t=today();if(periodo==="tutto")return true;if(periodo==="oggi")return s.data===t;
+ if(periodo==="mese")return s.data.slice(0,7)===t.slice(0,7);if(periodo==="anno")return s.data.slice(0,4)===t.slice(0,4);
+ const d=new Date();d.setDate(d.getDate()-6);return s.data>=ymd(d)&&s.data<=t}
 
 $("prods").innerHTML=PRODOTTI.map((p,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false"><b>${p.n}</b><span>${p.p==null?"prezzo libero":eur(p.p)}</span></button>`).join("");
 $("metodi").innerHTML=METODI.map(m=>`<button type="button" class="opt" data-m="${m}" aria-pressed="false">${m}</button>`).join("");
 $("operatori").innerHTML=OPERATORI.map(o=>`<button type="button" class="opt" data-o="${o}" aria-pressed="false">${o}</button>`).join("");
 $("data").value=today();
+$("periodi").innerHTML=PERIODI.map(([k,l])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${k===periodo}">${l}</button>`).join("");
+try{const p=localStorage.getItem("fenicio-periodo");if(PERIODI.some(x=>x[0]===p)){periodo=p;for(const b of $("periodi").children)b.setAttribute("aria-pressed",b.dataset.p===p)}}catch{}
+$("periodi").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;periodo=b.dataset.p;for(const c of $("periodi").children)c.setAttribute("aria-pressed",c===b);try{localStorage.setItem("fenicio-periodo",periodo)}catch{}render()});
+$("soloDue").onclick=()=>{soloDue=!soloDue;$("soloDue").setAttribute("aria-pressed",soloDue);render()};
 try{const o=localStorage.getItem("fenicio-operatore");if(OPERATORI.includes(o)){operatore=o;pick($("operatori"),$("operatori").querySelector(`[data-o="${o}"]`))}}catch{}
 $("operatori").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;operatore=b.dataset.o;pick($("operatori"),b);try{localStorage.setItem("fenicio-operatore",operatore)}catch{}upd()});
 
@@ -210,6 +259,7 @@ $("metodi").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)
 $("minus").onclick=()=>{$("qta").value=Math.max(1,(qty()||1)-1);upd()};
 $("plus").onclick=()=>{$("qta").value=qty()+1;upd()};
 for(const id of["cliente","qta","prezzo"])$(id).addEventListener("input",upd);
+$("cliente").addEventListener("input",cliHint);
 
 const sold=()=>sales.reduce((a,s)=>a+(Number(s.qta)||0),0);
 const left=()=>iniziale-sold();
@@ -226,13 +276,16 @@ function upd(){
  $("netline").hidden=!(t>0);$("feeTxt").textContent=f?"Carta 1,95%: − "+eur(f)+" · ":"";$("ivaF").textContent="− "+eur(iva(t));$("netto").textContent=eur(t-f-iva(t));
  $("save").classList.toggle("dim",!(db&&canWrite&&!missing().length));
  const m=$("msg");
- if(loaded&&q>left()){m.className="msg err";m.textContent=`Attenzione: in magazzino ne restano solo ${left()}.`}
+ const avail=left()+(editId?(sales.find(x=>x.id===editId)?.qta||0):0);
+ if(loaded&&q>avail){m.className="msg err";m.textContent=`Attenzione: in magazzino ne restano solo ${avail}.`}
  else if(m.classList.contains("err"))m.textContent="";
 }
 
 function renderStock(){
  const l=left();
  $("left").firstChild.textContent=loaded?l:"–";
+ $("left").classList.toggle("low",loaded&&l<LOW);const lm=$("lowmsg");lm.hidden=!(loaded&&l<LOW);
+ lm.textContent=l<=0?"Magazzino esaurito: registrate un carico di bottiglie.":"Scorte basse: restano meno di "+LOW+" bottiglie.";lm.className="lbl low";
  $("of").textContent=" / "+iniziale;
  const n=Math.max(iniziale,0),cells=[];
  for(let i=0;i<n;i++)cells.push(i<l?"<i></i>":'<i class="off"></i>');
@@ -241,26 +294,59 @@ function renderStock(){
 
 function render(){
  renderStock();
- const vend=sales.reduce((a,s)=>a+s.qta*s.prezzo,0);
- const due=sales.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
- const paid=sales.filter(s=>s.pagato),inc=paid.reduce((a,s)=>a+s.qta*s.prezzo,0),fees=paid.reduce((a,s)=>a+fee(s),0);
+ const ps=sales.filter(inPeriod);
+ const vend=ps.reduce((a,s)=>a+s.qta*s.prezzo,0);
+ const due=ps.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
+ const paid=ps.filter(s=>s.pagato),inc=paid.reduce((a,s)=>a+s.qta*s.prezzo,0),fees=paid.reduce((a,s)=>a+fee(s),0);
  $("kInc").textContent=eur(inc);$("kFee").textContent="− "+eur(fees);$("kNet").textContent=eur(inc-fees);
  const iv=paid.reduce((a,s)=>a+iva(s.qta*s.prezzo),0);$("kIva").textContent="− "+eur(iv);$("kImp").textContent=eur(inc-fees-iv);
  $("kVend").textContent=eur(vend);$("kDue").textContent=eur(due);
  $("kDue").className=due>0?"warn":"";
- $("kBot").textContent=sold();$("kNum").textContent=sales.length;
- $("ops").innerHTML=OPERATORI.map(o=>{const r=sales.filter(s=>s.operatore===o);return `<span>${o}: <b>${r.reduce((a,s)=>a+s.qta,0)} bott. · ${eur(r.reduce((a,s)=>a+s.qta*s.prezzo,0))}</b></span>`}).join("");
+ $("kBot").textContent=ps.reduce((a,s)=>a+s.qta,0);$("kNum").textContent=ps.length;
+ $("ops").innerHTML=OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o);return `<span>${o}: <b>${r.reduce((a,s)=>a+s.qta,0)} bott. · ${eur(r.reduce((a,s)=>a+s.qta*s.prezzo,0))}</b></span>`}).join("");
  const q=$("cerca").value.trim().toLowerCase();
- const rows=sales.filter(s=>!q||String(s.cliente).toLowerCase().includes(q));
+ const rows=ps.filter(s=>(!q||String(s.cliente).toLowerCase().includes(q))&&(!soloDue||!s.pagato));
  $("list").innerHTML=rows.length?rows.map(s=>`<li class="sale" data-id="${esc(s.id)}">
   <div><div class="who">${esc(s.cliente)}</div><div class="det">${esc(fmtD(s.data))} · ${esc(s.qta)} × ${esc(s.prodotto)} a ${esc(eur(s.prezzo))} · ${esc(s.metodo)}${s.operatore?" · venduta da "+esc(s.operatore):""}${s.nota?" · "+esc(s.nota):""}</div></div>
   <div class="amt">${esc(eur(s.qta*s.prezzo))}<div class="det">senza IVA ${esc(eur(s.qta*s.prezzo-fee(s)-iva(s.qta*s.prezzo)))}</div></div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
-  ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
-  :`<li class="empty">${sales.length?"Nessuna vendita trovata.":canWrite?"Ancora nessuna vendita: registrate la prima con il modulo.":"Le vendite sono visibili solo ai soci invitati."}</li>`;
+  ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini" data-a="edit">Modifica</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
+  :`<li class="empty">${sales.length?"Nessuna vendita in questo periodo o con questa ricerca.":canWrite?"Ancora nessuna vendita: registrate la prima con il modulo.":"Accedi con il tuo account per vedere le vendite."}</li>`;
+ $("clienti").innerHTML=[...new Set(sales.map(s=>s.cliente).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it")).map(c=>`<option value="${esc(c)}">`).join("");
+ stats(ps);cliHint();
  upd();
 }
 $("cerca").addEventListener("input",render);
+
+function bars(el,items,fmt){const max=Math.max(1,...items.map(i=>i.v));
+ $(el).innerHTML=items.length?items.map(i=>`<div class="bar"><span>${esc(i.l)}</span><span class="tr"><i style="width:${(i.v/max*100).toFixed(1)}%"></i></span><b>${esc(fmt(i))}</b></div>`).join(""):'<p class="lbl" style="margin:0">Nessuna vendita.</p>'}
+function stats(ps){
+ const d=new Date(),ms=[];for(let k=5;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);ms.push({key:x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"),l:MESI[x.getMonth()]+" "+String(x.getFullYear()).slice(2)})}
+ bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key);return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
+ const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase();$("perLbl").textContent="· "+lbl;$("cliLbl").textContent="· "+lbl;
+ bars("perProd",PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return{l:p.n,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}).filter(i=>i.v>0),i=>i.v+" bott. · "+eur(i.e));
+ const by={};for(const s of ps){const k=s.cliente||"—";by[k]=(by[k]||0)+s.qta*s.prezzo}
+ bars("topCli",Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([l,v])=>({l,v})),i=>eur(i.v));
+}
+function cliHint(){const c=$("cliente").value.trim().toLowerCase(),h=$("cliHint");if(!c){h.textContent="";return}
+ const r=sales.filter(s=>s.cliente.toLowerCase()===c&&s.id!==editId);if(!r.length){h.textContent="";return}
+ const due=r.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
+ h.textContent=`Cliente già noto: ${r.length} ${r.length===1?"vendita":"vendite"}, ${r.reduce((a,s)=>a+s.qta,0)} bottiglie`+(due>0?` · da incassare ${eur(due)}`:"");
+ h.style.color=due>0?"var(--red)":"var(--gold2)"}
+
+function showToast(t,canUndo){$("toastTxt").textContent=t;$("undo").hidden=!canUndo;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").hidden=true;undoSale=null},8000)}
+$("undo").onclick=async()=>{const u=undoSale;if(!u||!db)return;undoSale=null;$("toast").hidden=true;const{id,...data}=u;try{await db.doc("vendite/"+id).set(data)}catch(err){fail(err)}};
+
+function startEdit(s){editId=s.id;
+ operatore=OPERATORI.includes(s.operatore)?s.operatore:null;pick($("operatori"),$("operatori").querySelector(`[data-o="${operatore}"]`));
+ const pi=PRODOTTI.findIndex(p=>p.n===s.prodotto),ix=pi>=0?pi:3;prod=PRODOTTI[ix];pick($("prods"),$("prods").querySelector(`[data-i="${ix}"]`));
+ metodo=METODI.includes(s.metodo)?s.metodo:null;pick($("metodi"),$("metodi").querySelector(`[data-m="${metodo}"]`));
+ $("cliente").value=s.cliente;$("qta").value=s.qta;$("prezzo").value=s.prezzo.toFixed(2).replace(".",",");$("data").value=s.data||today();$("nota").value=s.nota;$("pagato").checked=s.pagato;
+ $("ftitle").textContent="Modifica vendita";$("editbar").hidden=false;$("editTxt").textContent="Stai modificando la vendita a "+s.cliente;$("save").textContent="Salva modifiche";$("f").classList.add("editing");
+ $("msg").textContent="";upd();cliHint();$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
+function endEdit(){editId=null;$("ftitle").textContent="Nuova vendita";$("editbar").hidden=true;$("save").textContent="Registra vendita";$("f").classList.remove("editing");
+ $("cliente").value="";$("qta").value=1;$("nota").value="";$("pagato").checked=true;$("data").value=today();cliHint();upd()}
+$("cancelEdit").onclick=()=>{endEdit();$("msg").textContent=""};
 
 $("list").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-a]");if(!b||!db)return;
@@ -268,7 +354,8 @@ $("list").addEventListener("click",async e=>{
  if(b.dataset.a==="del"){
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma eliminazione";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Elimina"}},4000);return}
   b.disabled=true;
-  try{await db.doc("vendite/"+id).delete()}catch(err){fail(err)}
+  try{await db.doc("vendite/"+id).delete();undoSale={id,cliente:s.cliente,prodotto:s.prodotto,qta:s.qta,prezzo:s.prezzo,metodo:s.metodo,operatore:s.operatore,data:s.data,nota:s.nota,pagato:s.pagato,creato:s.creato};showToast("Vendita a "+s.cliente+" eliminata.",true);if(editId===id)endEdit()}catch(err){fail(err)}
+ }else if(b.dataset.a==="edit"){startEdit(s)
  }else{
   b.disabled=true;
   try{await db.doc("vendite/"+id).update({pagato:!s.pagato})}catch(err){fail(err);b.disabled=false}
@@ -288,15 +375,15 @@ $("f").addEventListener("submit",async e=>{
  if(!db){m.className="msg err";m.textContent="Non sei collegato al registro: accedi a Claude e apri l'app dall'invito ricevuto.";return}
  if(!canWrite){m.className="msg err";m.textContent="Il tuo accesso è di sola lettura: chiedi a chi ha creato l'app di invitarti come Editor.";return}
  const miss=missing();if(miss.length){m.className="msg err";m.textContent="Manca "+miss.join(", ")+".";return}
- const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:qty(),prezzo:Math.round(num($("prezzo").value)*100)/100,metodo,operatore,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:Date.now()};
+ const old=editId?sales.find(x=>x.id===editId):null;
+ const s={cliente:$("cliente").value.trim().slice(0,120),prodotto:prod.n,qta:qty(),prezzo:Math.round(num($("prezzo").value)*100)/100,metodo,operatore,data:$("data").value||today(),nota:$("nota").value.trim().slice(0,200),pagato:$("pagato").checked,creato:old?old.creato:Date.now()};
  $("save").disabled=true;
  try{
-  await db.collection("vendite").add(s);
-  const m=$("msg");m.className="msg ok";m.textContent=`Registrata: ${s.qta} × ${s.prodotto} a ${s.cliente}.`;
-  $("cliente").value="";$("qta").value=1;$("nota").value="";$("pagato").checked=true;
-  $("cliente").focus();
+  if(old){await db.doc("vendite/"+old.id).set(s);endEdit();m.className="msg ok";m.textContent=`Modifiche salvate per ${s.cliente}.`}
+  else{await db.collection("vendite").add(s);m.className="msg ok";m.textContent=`Registrata: ${s.qta} × ${s.prodotto} a ${s.cliente}.`;
+   $("cliente").value="";$("qta").value=1;$("nota").value="";$("pagato").checked=true;cliHint();$("cliente").focus()}
  }catch(err){fail(err)}
- upd();
+ $("save").disabled=false;upd();
 });
 
 function csv(){
@@ -312,11 +399,12 @@ $("csv").onclick=async()=>{
  try{await dl.save({filename:"vendite-il-fenicio-gin-"+today()+".csv",data:"﻿"+csv()})}catch{}
 };
 
-$("editStock").onclick=()=>{$("ini").value=iniziale;$("dlg").showModal()};
+$("editStock").onclick=()=>{$("ini").value=iniziale;$("carico").value="";$("dlg").showModal()};
 $("iniNo").onclick=()=>$("dlg").close();
 $("iniOk").onclick=async()=>{
- const v=parseInt($("ini").value);if(!(v>=0)||!db)return;
- try{await db.doc("impostazioni/magazzino").set({iniziale:v});$("dlg").close()}catch(err){$("dlg").close();fail(err)}
+ const c=parseInt($("carico").value),i=parseInt($("ini").value);if(!db)return;
+ const v=c>0?iniziale+c:i;if(!(v>=0))return;
+ try{await db.doc("impostazioni/magazzino").set({iniziale:v});$("dlg").close();if(c>0)showToast("Carico registrato: +"+c+" bottiglie.",false)}catch(err){$("dlg").close();fail(err)}
 };
 
 function setAccess(){const a=$("access");if(!db){a.textContent="Non collegato: accedi a Claude per usare il registro.";a.style.color="var(--red)"}else if(!canWrite){a.textContent="Accesso in sola lettura.";a.style.color="var(--red)"}else{a.textContent="";}}
