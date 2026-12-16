@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo e per metodo di pagamento (solo carta o solo bonifico), andamento mensile, riepilogo per prodotto e cliente e carichi di magazzino. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo e per metodo di pagamento (solo carta o solo bonifico), andamento mensile, riepilogo per prodotto e cliente carichi di magazzino e scorta delle box regalo, con totale di bottiglie vendute con e senza box. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,12 @@ h3{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600;margin:
 .low{color:var(--red)!important}
 @media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.bar{grid-template-columns:6em minmax(0,1fr);}.bar b{grid-column:1/-1;justify-self:end;margin-top:-6px}}
+.boxrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:end;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.mid{font-family:"Cormorant Garamond",serif;font-size:40px;font-weight:700;color:var(--gold2);line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.mid span{font-size:18px;color:#d6cff0;font-family:Jost,sans-serif;font-weight:400}
+.btr{height:14px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.btr i{display:block;height:100%;width:100%;background:var(--gold);border-radius:99px}
+.kpis small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .inst{min-height:40px;border-radius:99px;border:1px solid var(--gold);background:none;color:var(--gold2);padding:0 16px;cursor:pointer;font-size:14px}
 .edit{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;padding:6px 0;font-size:14px}
 main.wrap{padding-top:28px;padding-bottom:60px}
@@ -122,7 +128,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="brand">
    <small>Il Fenicio Gin</small>
    <h1>Registro vendite</h1>
-   <p>Le vendite fuori dal sito: per ogni vendita operatore, cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute escono dal magazzino.</p>
+   <p>Le vendite fuori dal sito: per ogni vendita operatore, cliente, prodotto, quantità, prezzo e pagamento. Le bottiglie vendute escono dal magazzino, e con il gin con box esce anche una box.</p>
   </div>
   <div class="stock">
    <div class="row">
@@ -131,6 +137,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    </div>
    <div id="bottles" aria-hidden="true"></div>
    <p class="lbl" id="lowmsg" style="margin:10px 0 0" hidden></p>
+   <div class="boxrow">
+    <div><div class="lbl">Box in magazzino</div><div class="mid" id="boxLeft">–<span id="boxOf"></span></div></div>
+    <div class="btr" aria-hidden="true"><i id="boxBar"></i></div>
+   </div>
+   <p class="lbl" id="boxLow" style="margin:6px 0 0" hidden></p>
   </div>
  </div>
 </header>
@@ -181,7 +192,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <div class="kpis">
     <div><span class="lbl">Venduto</span><b id="kVend">€ 0</b></div>
     <div><span class="lbl">Da incassare</span><b id="kDue">€ 0</b></div>
-    <div><span class="lbl">Bottiglie vendute</span><b id="kBot">0</b></div>
+    <div><span class="lbl">Bottiglie vendute</span><b id="kBot">0</b><small id="kBotSub"></small></div>
     <div><span class="lbl">Vendite</span><b id="kNum">0</b></div>
    </div>
    <div class="ops" id="ops"></div>
@@ -211,6 +222,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
  <input type="number" id="carico" min="0" step="1" placeholder="Es. 100">
  <label for="ini">Oppure correggi le bottiglie di partenza</label>
  <input type="number" id="ini" min="0" step="1">
+ <label for="caricoBox">Carico nuove box</label>
+ <input type="number" id="caricoBox" min="0" step="1" placeholder="Es. 20">
+ <label for="iniBox">Oppure correggi le box di partenza</label>
+ <input type="number" id="iniBox" min="0" step="1">
  <div style="display:flex;gap:10px;margin-top:16px">
   <button class="go" type="button" id="iniOk">Salva</button>
   <button class="btn" type="button" id="iniNo">Annulla</button>
@@ -235,7 +250,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 
 let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",metodoF="tutti",soloDue=false,undoSale=null,toastT=0;
-const LOW=20;
+const LOW=20,LOWBOX=5,BOX="Gin con box";
+let boxIni=45;
+const boxSold=()=>sales.filter(s=>s.prodotto===BOX).reduce((a,s)=>a+s.qta,0);
+const boxLeft=()=>boxIni-boxSold();
 const PERIODI=[["oggi","Oggi"],["sett","7 giorni"],["mese","Questo mese"],["anno","Quest'anno"],["tutto","Tutto"]];
 const MESI=["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -280,8 +298,10 @@ function upd(){
  $("netline").hidden=!(t>0);$("feeTxt").textContent=f?"Carta 1,95%: − "+eur(f)+" · ":"";$("ivaF").textContent="− "+eur(iva(t));$("netto").textContent=eur(t-f-iva(t));
  $("save").classList.toggle("dim",!(db&&canWrite&&!missing().length));
  const m=$("msg");
- const avail=left()+(editId?(sales.find(x=>x.id===editId)?.qta||0):0);
+ const ed=editId?sales.find(x=>x.id===editId):null;
+ const avail=left()+(ed?ed.qta:0),bavail=boxLeft()+(ed&&ed.prodotto===BOX?ed.qta:0);
  if(loaded&&q>avail){m.className="msg err";m.textContent=`Attenzione: in magazzino ne restano solo ${avail}.`}
+ else if(loaded&&prod&&prod.n===BOX&&q>bavail){m.className="msg err";m.textContent=`Attenzione: restano solo ${Math.max(0,bavail)} box.`}
  else if(m.classList.contains("err"))m.textContent="";
 }
 
@@ -294,6 +314,10 @@ function renderStock(){
  const n=Math.max(iniziale,0),cells=[];
  for(let i=0;i<n;i++)cells.push(i<l?"<i></i>":'<i class="off"></i>');
  $("bottles").innerHTML=cells.join("");
+ const bl=boxLeft();$("boxLeft").firstChild.textContent=loaded?bl:"–";$("boxOf").textContent=" / "+boxIni;
+ $("boxBar").style.width=(boxIni>0?Math.max(0,Math.min(1,bl/boxIni))*100:0)+"%";
+ $("boxLeft").classList.toggle("low",loaded&&bl<LOWBOX);const bm=$("boxLow");bm.hidden=!(loaded&&bl<LOWBOX);bm.className="lbl low";
+ bm.textContent=bl<=0?"Box esaurite: registrate un carico di box.":"Box quasi finite: ne restano meno di "+LOWBOX+".";
 }
 
 function render(){
@@ -306,7 +330,8 @@ function render(){
  const iv=paid.reduce((a,s)=>a+iva(s.qta*s.prezzo),0);$("kIva").textContent="− "+eur(iv);$("kImp").textContent=eur(inc-fees-iv);
  $("kVend").textContent=eur(vend);$("kDue").textContent=eur(due);
  $("kDue").className=due>0?"warn":"";
- $("kBot").textContent=ps.reduce((a,s)=>a+s.qta,0);$("kNum").textContent=ps.length;
+ $("kBot").textContent=ps.reduce((a,s)=>a+s.qta,0);
+ {const cb=ps.filter(s=>s.prodotto===BOX).reduce((a,s)=>a+s.qta,0),sb=ps.filter(s=>s.prodotto!==BOX).reduce((a,s)=>a+s.qta,0);$("kBotSub").textContent=cb+" con box · "+sb+" senza box"}$("kNum").textContent=ps.length;
  $("ops").innerHTML=OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o);return `<span>${o}: <b>${r.reduce((a,s)=>a+s.qta,0)} bott. · ${eur(r.reduce((a,s)=>a+s.qta*s.prezzo,0))}</b></span>`}).join("");
  const q=$("cerca").value.trim().toLowerCase();
  const rows=ps.filter(s=>(!q||String(s.cliente).toLowerCase().includes(q))&&(!soloDue||!s.pagato));
@@ -403,12 +428,13 @@ $("csv").onclick=async()=>{
  try{await dl.save({filename:"vendite-il-fenicio-gin-"+today()+".csv",data:"﻿"+csv()})}catch{}
 };
 
-$("editStock").onclick=()=>{$("ini").value=iniziale;$("carico").value="";$("dlg").showModal()};
+$("editStock").onclick=()=>{$("ini").value=iniziale;$("carico").value="";$("iniBox").value=boxIni;$("caricoBox").value="";$("dlg").showModal()};
 $("iniNo").onclick=()=>$("dlg").close();
 $("iniOk").onclick=async()=>{
- const c=parseInt($("carico").value),i=parseInt($("ini").value);if(!db)return;
- const v=c>0?iniziale+c:i;if(!(v>=0))return;
- try{await db.doc("impostazioni/magazzino").set({iniziale:v});$("dlg").close();if(c>0)showToast("Carico registrato: +"+c+" bottiglie.",false)}catch(err){$("dlg").close();fail(err)}
+ const c=parseInt($("carico").value),i=parseInt($("ini").value),cb=parseInt($("caricoBox").value),ib=parseInt($("iniBox").value);if(!db)return;
+ const v=c>0?iniziale+c:i,vb=cb>0?boxIni+cb:ib;if(!(v>=0)||!(vb>=0))return;
+ try{await db.doc("impostazioni/magazzino").set({iniziale:v,box:vb});$("dlg").close();
+  const t=[c>0?"+"+c+" bottiglie":"",cb>0?"+"+cb+" box":""].filter(Boolean).join(" e ");if(t)showToast("Carico registrato: "+t+".",false)}catch(err){$("dlg").close();fail(err)}
 };
 
 function setAccess(){const a=$("access");if(!db){a.textContent="Non collegato: accedi a Claude per usare il registro.";a.style.color="var(--red)"}else if(!canWrite){a.textContent="Accesso in sola lettura.";a.style.color="var(--red)"}else{a.textContent="";}}
@@ -440,7 +466,7 @@ function drawIcon(){const c=document.createElement("canvas");c.width=c.height=25
   if(!snap.metadata.fromCache){clearTimeout(t);$("status").textContent="";loaded=true}
   render();
  },err=>{clearTimeout(t);$("status").textContent="Impossibile caricare le vendite."});
- db.doc("impostazioni/magazzino").onSnapshot(s=>{const v=s.exists?Number(s.data().iniziale):NaN;iniziale=v>=0?v:222;render()},()=>{});
+ db.doc("impostazioni/magazzino").onSnapshot(s=>{const d=s.exists?s.data():{};const v=Number(d.iniziale),b=d.box==null?NaN:Number(d.box);iniziale=v>=0?v:222;boxIni=b>=0?b:45;render()},()=>{});
  try{const u=await use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;setAccess();$("editStock").hidden=true;$("msg").className="msg err";$("msg").textContent="Il tuo accesso non permette di registrare vendite: chiedi a chi ha creato l'app di invitarti via email come Editor.";render()}}}catch{}
  upd();
 })();
