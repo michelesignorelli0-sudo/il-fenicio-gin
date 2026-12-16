@@ -251,7 +251,7 @@ function render(){
   <div class="amt">${esc(eur(s.qta*s.prezzo))}<div class="det">senza IVA ${esc(eur(s.qta*s.prezzo-fee(s)-iva(s.qta*s.prezzo)))}</div></div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
   ${canWrite?`<button type="button" class="mini" data-a="pay">${s.pagato?"Segna da incassare":"Segna incassato"}</button><button type="button" class="mini danger" data-a="del">Elimina</button>`:""}</div></li>`).join("")
-  :`<li class="empty">${sales.length?"Nessuna vendita trovata.":"Ancora nessuna vendita: registrate la prima con il modulo."}</li>`;
+  :`<li class="empty">${sales.length?"Nessuna vendita trovata.":canWrite?"Ancora nessuna vendita: registrate la prima con il modulo.":"Le vendite sono visibili solo ai soci invitati."}</li>`;
  upd();
 }
 $("cerca").addEventListener("input",render);
@@ -322,7 +322,7 @@ renderStock();
   render();
  },err=>{clearTimeout(t);$("status").textContent="Impossibile caricare le vendite."});
  db.doc("impostazioni/magazzino").onSnapshot(s=>{const v=s.exists?Number(s.data().iniziale):NaN;iniziale=v>=0?v:222;render()},()=>{});
- try{const u=await use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;$("f").querySelectorAll("input,button").forEach(x=>x.disabled=true);$("editStock").hidden=true;$("msg").className="msg";$("msg").textContent="Hai accesso in sola lettura.";render()}}}catch{}
+ try{const u=await use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;$("f").querySelectorAll("input,button").forEach(x=>x.disabled=true);$("editStock").hidden=true;$("msg").className="msg";$("msg").textContent="Non hai accesso a questo registro: chiedi a chi l'ha creato di invitarti come collaboratore.";render()}}}catch{}
  upd();
 })();
 }
