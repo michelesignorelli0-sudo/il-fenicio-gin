@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cassa Il Fenicio Gin</title>
-<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta o bonifico). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo e per metodo di pagamento (solo carta o solo bonifico), andamento mensile, riepilogo per prodotto e cliente carichi di magazzino e scorta delle box regalo, con totale di bottiglie vendute con e senza box. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
+<meta name="claude:search" content="App per registrare le vendite di gin fuori dal sito: per ogni vendita si inseriscono operatore, cliente, prodotto, quantità, prezzo e metodo di pagamento (carta, bonifico o contanti). Le bottiglie vendute vengono scalate dal magazzino iniziale e la pagina mostra quante ne restano, il totale venduto, l'incasso netto dopo la commissione carta dell'1,95% e senza IVA al 22% lo storico modificabile, filtri per periodo e per metodo di pagamento (solo carta o solo bonifico), andamento mensile, riepilogo per prodotto e cliente carichi di magazzino e scorta delle box regalo, con totale di bottiglie vendute con e senza box. Colori viola notte e oro, simile a una cassa o a un registro vendite condiviso.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -166,7 +166,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
      <input type="text" id="prezzo" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
    </div>
    <label>Metodo di pagamento</label>
-   <div class="seg" id="metodi"></div>
+   <div class="seg three" id="metodi"></div>
    <div class="two">
     <div><label for="data">Data</label><input type="date" id="data"></div>
     <div><label for="nota">Nota (facoltativa)</label><input type="text" id="nota" autocomplete="off"></div>
@@ -237,7 +237,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>
 {
 const PRODOTTI=[{n:"Gin per amici",p:40},{n:"Bottiglia gin",p:41.9},{n:"Gin con box",p:45},{n:"Altro",p:null}];
-const METODI=["Carta","Bonifico"];
+const METODI=["Carta","Bonifico","Contanti"];
 const FEE=0.0195;
 const fee=s=>s.metodo==="Carta"?Math.round(s.qta*s.prezzo*FEE*100)/100:0;
 const IVA=0.22;
@@ -269,7 +269,7 @@ $("data").value=today();
 $("periodi").innerHTML=PERIODI.map(([k,l])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${k===periodo}">${l}</button>`).join("");
 try{const p=localStorage.getItem("fenicio-periodo");if(PERIODI.some(x=>x[0]===p)){periodo=p;for(const b of $("periodi").children)b.setAttribute("aria-pressed",b.dataset.p===p)}}catch{}
 $("periodi").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;periodo=b.dataset.p;for(const c of $("periodi").children)c.setAttribute("aria-pressed",c===b);try{localStorage.setItem("fenicio-periodo",periodo)}catch{}render()});
-const MF=[["tutti","Tutti i pagamenti"],["Carta","Solo carta"],["Bonifico","Solo bonifico"]];
+const MF=[["tutti","Tutti i pagamenti"],["Carta","Solo carta"],["Bonifico","Solo bonifico"],["Contanti","Solo contanti"]];
 $("metF").innerHTML=MF.map(([k,l])=>`<button type="button" class="chip" data-mf="${k}" aria-pressed="${k===metodoF}">${l}</button>`).join("");
 $("metF").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;metodoF=b.dataset.mf;for(const c of $("metF").children)c.setAttribute("aria-pressed",c===b);render()});
 $("soloDue").onclick=()=>{soloDue=!soloDue;$("soloDue").setAttribute("aria-pressed",soloDue);render()};
