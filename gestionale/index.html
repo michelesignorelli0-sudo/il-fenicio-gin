@@ -29,6 +29,10 @@ h1{font-size:clamp(34px,6vw,52px)}
 .lbl{color:var(--mute);font-size:14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 .chip{min-height:38px;border-radius:99px;border:1px solid var(--line);background:none;padding:0 14px;cursor:pointer;font-size:14px;color:var(--mute)}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.jump a{color:var(--gold2);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:7px 14px;background:var(--card)}
+html{scroll-behavior:smooth}section[id],form[id]{scroll-margin-top:12px}
+#more{width:100%;margin-top:10px}
 .chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a0f00;font-weight:600}
 .chip.due[aria-pressed=true]{background:var(--red);border-color:var(--red)}
 .hint{font-size:14px;color:var(--gold2);margin-top:6px}
@@ -173,6 +177,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </header>
 
 <main class="wrap">
+ <nav class="jump" aria-label="Vai a"><a href="#f">Nuova vendita</a><a href="#registro">Vendite</a><a href="#andamento">Andamento</a><a href="#analisi">Analisi</a></nav>
  <div class="grid">
   <form class="card" id="f" novalidate>
    <h2 id="ftitle">Nuova vendita</h2>
@@ -204,10 +209,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
    <div class="msg" id="msg" role="status"></div>
   </form>
 
-  <section class="card">
+  <section class="card" id="registro">
    <h2>Vendite</h2>
    <div class="chips" id="periodi"></div>
    <div class="chips" id="metF" role="group" aria-label="Metodo di pagamento"></div>
+   <div class="chips" id="opF" role="group" aria-label="Operatore"></div>
    <div class="cash">
     <div class="net"><div><span class="lbl">Incasso netto senza IVA</span><b id="kImp">€ 0,00</b></div><small>lordo − commissioni carta − IVA 22%</small></div>
     <div><span class="lbl">Incasso lordo</span><b id="kInc">€ 0,00</b></div>
@@ -227,12 +233,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button class="chip due" type="button" id="soloDue" aria-pressed="false">Solo da incassare</button>
     <button class="btn" type="button" id="csv">Scarica CSV</button>
     <button class="btn" type="button" id="copy">Copia</button>
+    <button class="chip" type="button" id="listT" aria-expanded="true">Nascondi lista</button>
    </div>
+   <p class="lbl" id="listInfo" hidden></p>
    <ul id="list"><li class="empty" id="loading">Caricamento vendite…</li></ul>
+   <button class="btn" type="button" id="more" hidden></button>
    <p class="note" id="status"></p>
   </section>
  </div>
- <section class="card stats">
+ <section class="card stats" id="andamento">
   <h2>Andamento</h2>
   <div class="sgrid">
    <div><h3>Ultimi 6 mesi <span class="lbl" id="mesiLbl"></span></h3><div class="bars" id="mesi"></div>
@@ -241,7 +250,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <h3 style="margin-top:22px">Clienti migliori <span class="lbl" id="cliLbl"></span></h3><div class="bars" id="topCli"></div></div>
   </div>
  </section>
- <section class="card stats">
+ <section class="card stats" id="analisi">
   <h2>Analisi <span class="lbl" id="anLbl"></span></h2>
   <p class="lbl" style="margin:-4px 0 16px">Tutti i numeri seguono i filtri di periodo e di pagamento del registro. "Prezzo medio" è il venduto diviso le bottiglie.</p>
   <div class="akpi" id="akpi"></div>
@@ -297,7 +306,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 
-let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",metodoF="tutti",soloDue=false,undoSale=null,toastT=0;
+let db=null,sales=[],iniziale=222,prod=null,metodo=null,operatore=null,canWrite=true,loaded=false,editId=null,periodo="tutto",metodoF="tutti",opF="tutti",soloDue=false,showAll=false,listOpen=true,undoSale=null,toastT=0;
 const LOW=20,LOWBOX=5,BOX="Gin con box";
 let boxIni=45;
 const boxSold=()=>sales.filter(s=>s.prodotto===BOX).reduce((a,s)=>a+s.qta,0);
@@ -319,6 +328,14 @@ $("periodi").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!
 const MF=[["tutti","Tutti i pagamenti"],["Carta","Solo carta"],["Bonifico","Solo bonifico"],["Contanti","Solo contanti"]];
 $("metF").innerHTML=MF.map(([k,l])=>`<button type="button" class="chip" data-mf="${k}" aria-pressed="${k===metodoF}">${l}</button>`).join("");
 $("metF").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;metodoF=b.dataset.mf;for(const c of $("metF").children)c.setAttribute("aria-pressed",c===b);render()});
+const okF=s=>(metodoF==="tutti"||s.metodo===metodoF)&&(opF==="tutti"||s.operatore===opF);
+const fTxt=()=>(metodoF==="tutti"?"":" · solo "+metodoF.toLowerCase())+(opF==="tutti"?"":" · solo "+opF);
+$("opF").innerHTML=[["tutti","Tutti gli operatori"],...OPERATORI.map(o=>[o,"Solo "+o])].map(([k,l])=>`<button type="button" class="chip" data-of="${k}" aria-pressed="${k===opF}">${l}</button>`).join("");
+$("opF").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;opF=b.dataset.of;for(const c of $("opF").children)c.setAttribute("aria-pressed",c===b);render()});
+try{listOpen=localStorage.getItem("fenicio-lista")!=="chiusa"}catch{}
+$("listT").onclick=()=>{listOpen=!listOpen;try{localStorage.setItem("fenicio-lista",listOpen?"aperta":"chiusa")}catch{}render()};
+$("more").onclick=()=>{showAll=!showAll;render();if(!showAll)$("registro").scrollIntoView()};
+const LIM=10;
 $("soloDue").onclick=()=>{soloDue=!soloDue;$("soloDue").setAttribute("aria-pressed",soloDue);render()};
 try{const o=localStorage.getItem("fenicio-operatore");if(OPERATORI.includes(o)){operatore=o;pick($("operatori"),$("operatori").querySelector(`[data-o="${o}"]`))}}catch{}
 $("operatori").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;operatore=b.dataset.o;pick($("operatori"),b);try{localStorage.setItem("fenicio-operatore",operatore)}catch{}upd()});
@@ -370,7 +387,7 @@ function renderStock(){
 
 function render(){
  renderStock();
- const ps=sales.filter(s=>inPeriod(s)&&(metodoF==="tutti"||s.metodo===metodoF));
+ const ps=sales.filter(s=>inPeriod(s)&&okF(s));
  const vend=ps.reduce((a,s)=>a+s.qta*s.prezzo,0);
  const due=ps.filter(s=>!s.pagato).reduce((a,s)=>a+s.qta*s.prezzo,0);
  const paid=ps.filter(s=>s.pagato),inc=paid.reduce((a,s)=>a+s.qta*s.prezzo,0),fees=paid.reduce((a,s)=>a+fee(s),0);
@@ -383,7 +400,11 @@ function render(){
  $("ops").innerHTML=OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o);return `<span>${o}: <b>${r.reduce((a,s)=>a+s.qta,0)} bott. · ${eur(r.reduce((a,s)=>a+s.qta*s.prezzo,0))}</b></span>`}).join("");
  const q=$("cerca").value.trim().toLowerCase();
  const rows=ps.filter(s=>(!q||String(s.cliente).toLowerCase().includes(q))&&(!soloDue||!s.pagato));
- $("list").innerHTML=rows.length?rows.map(s=>`<li class="sale" data-id="${esc(s.id)}">
+ const vis=showAll?rows:rows.slice(0,LIM);
+ $("list").hidden=!listOpen;$("listT").textContent=listOpen?"Nascondi lista":"Mostra lista ("+rows.length+")";$("listT").setAttribute("aria-expanded",listOpen);
+ $("listInfo").hidden=listOpen;$("listInfo").textContent="Lista nascosta: "+rows.length+(rows.length===1?" vendita":" vendite")+" con questi filtri.";
+ $("more").hidden=!listOpen||rows.length<=LIM;$("more").textContent=showAll?"Mostra solo le ultime "+LIM:"Mostra tutte le "+rows.length+" vendite";
+ $("list").innerHTML=rows.length?vis.map(s=>`<li class="sale" data-id="${esc(s.id)}">
   <div><div class="who">${esc(s.cliente)}</div><div class="det">${esc(fmtD(s.data))} · ${esc(s.qta)} × ${esc(s.prodotto)} a ${esc(eur(s.prezzo))} · ${esc(s.metodo)}${s.operatore?" · venduta da "+esc(s.operatore):""}${s.nota?" · "+esc(s.nota):""}</div></div>
   <div class="amt">${esc(eur(s.qta*s.prezzo))}<div class="det">senza IVA ${esc(eur(s.qta*s.prezzo-fee(s)-iva(s.qta*s.prezzo)))}</div></div>
   <div class="act"><span class="tag ${s.pagato?"paid":"due"}">${s.pagato?"Incassato":"Da incassare"}</span>
@@ -399,8 +420,8 @@ function bars(el,items,fmt){const max=Math.max(1,...items.map(i=>i.v));
  $(el).innerHTML=items.length?items.map(i=>`<div class="bar"><span>${esc(i.l)}</span><span class="tr"><i style="width:${(i.v/max*100).toFixed(1)}%"></i></span><b>${esc(fmt(i))}</b></div>`).join(""):'<p class="lbl" style="margin:0">Nessuna vendita.</p>'}
 function stats(ps){
  const d=new Date(),ms=[];for(let k=5;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);ms.push({key:x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"),l:MESI[x.getMonth()]+" "+String(x.getFullYear()).slice(2)})}
- bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
- const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase()+(metodoF==="tutti"?"":" · solo "+metodoF.toLowerCase());$("perLbl").textContent="· "+lbl;$("mesiLbl").textContent=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase();$("cliLbl").textContent="· "+lbl;
+ bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key&&okF(s));return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
+ const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase()+fTxt();$("perLbl").textContent="· "+lbl;$("mesiLbl").textContent=fTxt().replace(/^ /,"");$("cliLbl").textContent="· "+lbl;
  bars("perProd",PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return{l:p.n,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}).filter(i=>i.v>0),i=>i.v+" bott. · "+eur(i.e));
  $("gLbl").textContent="· "+lbl;
  const GG=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
@@ -468,7 +489,7 @@ function analisi(ps,lbl){
  donut("dOp",OPERATORI.map(o=>({l:o,c:OPC[o],v:bot(ps.filter(s=>s.operatore===o))})),bt);
  donut("dFas",fas.map((c,k)=>({l:fl(c),c:PAL[k%PAL.length],v:bot(fr(c))})),bt);
  donut("dMet",METODI.map((m,k)=>({l:m,c:["#e8a800","#a593ff","#7ddc9c"][k],v:ven(ps.filter(s=>s.metodo===m))})),i=>i.tot?"€ "+Math.round(i.v).toLocaleString("it-IT"):eur(i.v));
- const ms=last12(),mf=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase(),rs=m=>sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));
+ const ms=last12(),mf=fTxt(),rs=m=>sales.filter(s=>s.data.slice(0,7)===m.key&&okF(s));
  $("cmLbl").textContent="· ultimi 12 mesi "+mf;$("cpLbl").textContent="· ultimi 12 mesi "+mf;colChart(ms,rs);lineChart(ms,rs);for(const id of ["cMesi","cPrezzo"]){const el=$(id);el.scrollLeft=el.scrollWidth}
  table("tMet",["Pagamento","Vendite","Bottiglie","Venduto","Commissioni"],
   METODI.map(m=>{const r=ps.filter(s=>s.metodo===m);return[m,r.length,bot(r),eur(ven(r)),eur(sum(r,fee))]}).filter(x=>x[1]>0));
