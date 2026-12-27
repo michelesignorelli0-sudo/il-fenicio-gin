@@ -47,7 +47,33 @@ h1{font-size:clamp(34px,6vw,52px)}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 h3{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600;margin:0 0 12px}
 .low{color:var(--red)!important}
-@media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.akpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.akpi div{background:var(--card2);border-radius:12px;padding:12px 14px}
+.akpi b{display:block;font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:700;color:var(--gold2);font-variant-numeric:lining-nums tabular-nums;line-height:1.15}
+.akpi small{display:block;color:var(--mute);font-size:13px}
+.tw{overflow-x:auto;margin-bottom:26px}
+figure{margin:0}
+figcaption{font-family:"Cormorant Garamond",serif;font-size:22px;font-weight:600;margin-bottom:10px}
+.donuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:26px}
+.donuts figure,.fig{background:var(--card2);border-radius:14px;padding:16px}
+.dn{display:flex;gap:16px;align-items:center}
+.dn svg{width:120px;height:120px;flex:none}
+.leg{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;min-width:0}
+.leg li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center}
+.leg i{width:10px;height:10px;border-radius:3px}
+.leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg b{font-weight:500;font-variant-numeric:tabular-nums}
+.ch svg{width:100%;height:auto;display:block}
+.ch text{fill:var(--mute);font-size:11px;font-family:Jost,sans-serif}
+.chleg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.chleg span{display:flex;gap:6px;align-items:center}.chleg i{width:10px;height:10px;border-radius:3px}
+.tw table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:520px}
+.tw th,.tw td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tw th:first-child,.tw td:first-child{text-align:left}
+.tw th{color:var(--mute);font-weight:500;font-size:13px}
+.tw tfoot td{font-weight:600;color:var(--gold2);border-bottom:0}
+.tw td.z{color:var(--mute)}
+@media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}.akpi{grid-template-columns:repeat(2,minmax(0,1fr))}.donuts{grid-template-columns:minmax(0,1fr)}.dn svg{width:96px;height:96px}.dn{gap:12px}.leg span{white-space:normal}.ch{overflow-x:auto}.ch svg{min-width:470px}}
 @media(max-width:420px){.bar{grid-template-columns:6em minmax(0,1fr);}.bar b{grid-column:1/-1;justify-self:end;margin-top:-6px}}
 .boxrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:end;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
 .mid{font-family:"Cormorant Garamond",serif;font-size:40px;font-weight:700;color:var(--gold2);line-height:1;font-variant-numeric:lining-nums tabular-nums}
@@ -210,9 +236,30 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <h2>Andamento</h2>
   <div class="sgrid">
    <div><h3>Ultimi 6 mesi <span class="lbl" id="mesiLbl"></span></h3><div class="bars" id="mesi"></div>
-    <h3 style="margin-top:22px">Bottiglie per operatore <span class="lbl" id="opLbl"></span></h3><div class="bars" id="perOp"></div></div>
+    <h3 style="margin-top:22px">Per giorno della settimana <span class="lbl" id="gLbl"></span></h3><div class="bars" id="perGiorno"></div></div>
    <div><h3>Per prodotto <span class="lbl" id="perLbl"></span></h3><div class="bars" id="perProd"></div>
     <h3 style="margin-top:22px">Clienti migliori <span class="lbl" id="cliLbl"></span></h3><div class="bars" id="topCli"></div></div>
+  </div>
+ </section>
+ <section class="card stats">
+  <h2>Analisi <span class="lbl" id="anLbl"></span></h2>
+  <p class="lbl" style="margin:-4px 0 16px">Tutti i numeri seguono i filtri di periodo e di pagamento del registro. "Prezzo medio" è il venduto diviso le bottiglie.</p>
+  <div class="akpi" id="akpi"></div>
+  <div class="donuts">
+   <figure><figcaption>Bottiglie per operatore</figcaption><div id="dOp"></div></figure>
+   <figure><figcaption>Bottiglie per fascia di prezzo</figcaption><div id="dFas"></div></figure>
+   <figure><figcaption>Venduto per pagamento</figcaption><div id="dMet"></div></figure>
+  </div>
+  <div class="sgrid" style="margin-bottom:26px">
+   <figure class="fig"><figcaption>Bottiglie al mese per operatore <span class="lbl" id="cmLbl"></span></figcaption><div id="cMesi"></div></figure>
+   <figure class="fig"><figcaption>Prezzo medio a bottiglia, mese per mese <span class="lbl" id="cpLbl"></span></figcaption><div id="cPrezzo"></div></figure>
+  </div>
+  <h3>Per operatore</h3><div class="tw"><table id="tOp"></table></div>
+  <h3>Per fascia di prezzo</h3><div class="tw"><table id="tFas"></table></div>
+  <h3>Bottiglie per operatore e fascia di prezzo</h3><div class="tw"><table id="tMat"></table></div>
+  <div class="sgrid">
+   <div><h3>Per prodotto</h3><div class="tw"><table id="tProd"></table></div></div>
+   <div><h3>Per pagamento</h3><div class="tw"><table id="tMet"></table></div></div>
   </div>
  </section>
 </main>
@@ -355,10 +402,76 @@ function stats(ps){
  bars("mesi",ms.map(m=>{const r=sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));return{l:m.l,v:r.reduce((a,s)=>a+s.qta*s.prezzo,0),n:r.reduce((a,s)=>a+s.qta,0)}}),i=>eur(i.v)+" · "+i.n+" bott.");
  const lbl=PERIODI.find(p=>p[0]===periodo)[1].toLowerCase()+(metodoF==="tutti"?"":" · solo "+metodoF.toLowerCase());$("perLbl").textContent="· "+lbl;$("mesiLbl").textContent=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase();$("cliLbl").textContent="· "+lbl;
  bars("perProd",PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return{l:p.n,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}).filter(i=>i.v>0),i=>i.v+" bott. · "+eur(i.e));
- $("opLbl").textContent="· "+lbl;
- bars("perOp",OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o),b=r.filter(s=>s.prodotto===BOX).reduce((a,s)=>a+s.qta,0),v=r.reduce((a,s)=>a+s.qta,0);return{l:o,v,b,e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}),i=>i.v+" bott. ("+i.b+" con box, "+(i.v-i.b)+" senza) · "+eur(i.e));
+ $("gLbl").textContent="· "+lbl;
+ const GG=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
+ bars("perGiorno",GG.map((g,k)=>{const r=ps.filter(s=>(new Date(s.data+"T12:00").getDay()+6)%7===k);return{l:g,v:r.reduce((a,s)=>a+s.qta,0),e:r.reduce((a,s)=>a+s.qta*s.prezzo,0)}}),i=>i.v+" bott. · "+eur(i.e));
+ analisi(ps,lbl);
  const by={};for(const s of ps){const k=s.cliente||"—";by[k]=(by[k]||0)+s.qta*s.prezzo}
  bars("topCli",Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([l,v])=>({l,v})),i=>eur(i.v));
+}
+const sum=(r,f)=>r.reduce((a,s)=>a+f(s),0),bot=r=>sum(r,s=>s.qta),ven=r=>sum(r,s=>s.qta*s.prezzo);
+const pm=r=>bot(r)?eur(ven(r)/bot(r)):"–",pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+function table(id,head,rows,foot){const c=v=>`<td${v===0||v==="0"?' class="z"':""}>${esc(String(v))}</td>`;
+ $(id).innerHTML=`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>`+(rows.length?rows.map(r=>"<tr>"+r.map(c).join("")+"</tr>").join(""):`<tr><td colspan="${head.length}" class="z">Nessuna vendita.</td></tr>`)+"</tbody>"+(foot&&rows.length?"<tfoot><tr>"+foot.map(v=>`<td>${esc(String(v))}</td>`).join("")+"</tr></tfoot>":"")}
+const PAL=["#e8a800","#a593ff","#6cc4ff","#7ddc9c","#ff8a80","#f5c842","#d58cff","#c9c2e8"];
+const OPC={Mike:"#e8a800",Licio:"#a593ff",Ste:"#6cc4ff"};
+function donut(id,items,fmt){items=items.filter(i=>i.v>0);const T=items.reduce((a,i)=>a+i.v,0);
+ if(!T){$(id).innerHTML='<p class="lbl" style="margin:0">Nessuna vendita.</p>';return}
+ const R=15.9155,C=100;let off=0;
+ const segs=items.map(i=>{const len=i.v/T*C,g=items.length>1?.6:0,el=`<circle r="${R}" cx="21" cy="21" fill="none" stroke="${i.c}" stroke-width="6" stroke-dasharray="${Math.max(0,len-g)} ${C-Math.max(0,len-g)}" stroke-dashoffset="${-off+25}"><title>${esc(i.l)}: ${esc(fmt(i))}</title></circle>`;off+=len;return el}).join("");
+ $(id).innerHTML=`<div class="dn"><svg viewBox="0 0 42 42" role="img" aria-label="grafico">${segs}<text x="21" y="22.5" text-anchor="middle" style="fill:var(--ink);font-size:5.5px;font-family:Jost">${esc(fmt({v:T,tot:1}))}</text></svg><ul class="leg">${items.map(i=>`<li><i style="background:${i.c}"></i><span>${esc(i.l)}</span><b>${esc(fmt(i))} · ${Math.round(i.v/T*100)}%</b></li>`).join("")}</ul></div>`}
+function last12(){const d=new Date(),ms=[];for(let k=11;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);ms.push({key:x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"),l:MESI[x.getMonth()].slice(0,3)})}return ms}
+function colChart(ms,rs){const W=520,H=210,L=30,B=24,T=20,cw=(W-L-6)/ms.length;
+ const tot=ms.map(m=>bot(rs(m))),max=Math.max(4,...tot),step=Math.max(1,Math.ceil(max/4)),top=step*4;
+ let g="";for(let k=0;k<=4;k++){const y=H-B-(k*step/top)*(H-B-T);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${k*step}</text>`}
+ ms.forEach((m,i)=>{let y=H-B;const x=L+i*cw+cw*.18,w=cw*.64;
+  for(const o of OPERATORI){const v=bot(rs(m).filter(s=>s.operatore===o));if(!v)continue;const h=v/top*(H-B-T);y-=h;g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,h-1)}" rx="2" fill="${OPC[o]}"><title>${esc(m.l)} · ${o}: ${v} bott.</title></rect>`}
+  if(tot[i])g+=`<text x="${x+w/2}" y="${y-4}" text-anchor="middle" style="fill:var(--ink)">${tot[i]}</text>`;
+  g+=`<text x="${x+w/2}" y="${H-7}" text-anchor="middle">${esc(m.l)}</text>`});
+ $("cMesi").className="ch";$("cMesi").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bottiglie al mese">${g}</svg><div class="chleg">${OPERATORI.map(o=>`<span><i style="background:${OPC[o]}"></i>${o}</span>`).join("")}</div>`}
+function lineChart(ms,rs){const W=520,H=210,L=44,B=24,T=14,cw=(W-L-10)/(ms.length-1);
+ const pts=ms.map((m,i)=>{const r=rs(m),b=bot(r);return{x:L+i*cw,v:b?ven(r)/b:null,m}}),vs=pts.filter(p=>p.v!=null).map(p=>p.v);
+ let lo=vs.length?Math.floor(Math.min(...vs)/5)*5-5:30,hi=vs.length?Math.ceil(Math.max(...vs)/5)*5+5:50;lo=Math.max(0,lo);{const st=Math.max(1,Math.ceil((hi-lo)/4));hi=lo+4*st}
+ const Y=v=>H-B-(v-lo)/(hi-lo)*(H-B-T);let g="";
+ for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${L-6}" y="${y+4}" text-anchor="end">€ ${Math.round(v)}</text>`}
+ const seg=[];let cur=[];for(const p of pts){if(p.v==null){if(cur.length)seg.push(cur);cur=[]}else cur.push(p)}if(cur.length)seg.push(cur);
+ for(const sg of seg)g+=`<polyline fill="none" stroke="#e8a800" stroke-width="2.5" stroke-linejoin="round" points="${sg.map(p=>p.x+","+Y(p.v)).join(" ")}"/>`;
+ pts.forEach(p=>{g+=`<text x="${p.x}" y="${H-7}" text-anchor="middle">${esc(p.m.l)}</text>`;if(p.v!=null)g+=`<circle cx="${p.x}" cy="${Y(p.v)}" r="4" fill="#f5c842"><title>${esc(p.m.l)}: ${eur(p.v)}</title></circle><text x="${p.x}" y="${Y(p.v)-9}" text-anchor="middle" style="fill:var(--ink)">${Math.round(p.v)}</text>`});
+ $("cPrezzo").className="ch";$("cPrezzo").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prezzo medio al mese">${g}</svg>`+(vs.length?"":'<p class="lbl" style="margin:6px 0 0">Nessuna vendita negli ultimi 12 mesi.</p>')}
+function analisi(ps,lbl){
+ $("anLbl").textContent="· "+lbl;
+ const B=bot(ps),V=ven(ps),N=ps.length,pr=ps.filter(s=>s.qta>0).map(s=>s.prezzo),big=ps.reduce((m,s)=>s.qta*s.prezzo>(m?m.qta*m.prezzo:-1)?s:m,null);
+ const cli=new Set(ps.map(s=>(s.cliente||"").trim().toLowerCase()).filter(Boolean)).size;
+ const giorni=new Set(ps.map(s=>s.data)).size;
+ const K=[["Prezzo medio a bottiglia",pm(ps),pr.length?"da "+eur(Math.min(...pr))+" a "+eur(Math.max(...pr)):""],
+  ["Incasso medio per vendita",N?eur(V/N):"–",N+" vendite"],
+  ["Bottiglie medie per vendita",N?(B/N).toLocaleString("it-IT",{maximumFractionDigits:1}):"–",B+" bottiglie"],
+  ["Vendita più grande",big?eur(big.qta*big.prezzo):"–",big?big.qta+" × "+(big.cliente||"—"):""],
+  ["Clienti diversi",cli,N?"in media "+(cli?(N/cli).toLocaleString("it-IT",{maximumFractionDigits:1}):0)+" vendite a cliente":""],
+  ["Netto medio a bottiglia",B?eur((V-sum(ps,fee)-sum(ps,s=>iva(s.qta*s.prezzo)))/B):"–","senza IVA e commissioni"],
+  ["Bottiglie al giorno",giorni?(B/giorni).toLocaleString("it-IT",{maximumFractionDigits:1}):"–","nei "+giorni+" giorni con vendite"],
+  ["Da incassare",eur(ven(ps.filter(s=>!s.pagato))),(n=>n+(n===1?" vendita aperta":" vendite aperte"))(ps.filter(s=>!s.pagato).length)]];
+ $("akpi").innerHTML=K.map(([l,v,x])=>`<div><span class="lbl">${esc(l)}</span><b>${esc(String(v))}</b><small>${esc(x)}</small></div>`).join("");
+ const isBox=s=>s.prodotto===BOX;
+ table("tOp",["Operatore","Vendite","Bottiglie","Con box","Senza box","Venduto","Prezzo medio","Quota bottiglie"],
+  OPERATORI.map(o=>{const r=ps.filter(s=>s.operatore===o);return[o,r.length,bot(r),bot(r.filter(isBox)),bot(r.filter(s=>!isBox(s))),eur(ven(r)),pm(r),pct(bot(r),B)]}),
+  ["Totale",N,B,bot(ps.filter(isBox)),bot(ps.filter(s=>!isBox(s))),eur(V),pm(ps),B?"100%":"–"]);
+ const fas=[...new Set(ps.map(s=>Math.round(s.prezzo*100)))].sort((a,b)=>a-b);
+ const fr=c=>ps.filter(s=>Math.round(s.prezzo*100)===c),fl=c=>c===0?"€ 0,00 (omaggio)":eur(c/100);
+ table("tFas",["Prezzo a bottiglia","Vendite","Bottiglie","Venduto","Quota bottiglie","Quota venduto"],
+  fas.map(c=>{const r=fr(c);return[fl(c),r.length,bot(r),eur(ven(r)),pct(bot(r),B),pct(ven(r),V)]}),["Totale",N,B,eur(V),B?"100%":"–",V?"100%":"–"]);
+ table("tMat",["Prezzo a bottiglia",...OPERATORI,"Totale"],
+  fas.map(c=>{const r=fr(c);return[fl(c),...OPERATORI.map(o=>bot(r.filter(s=>s.operatore===o))),bot(r)]}),["Totale",...OPERATORI.map(o=>bot(ps.filter(s=>s.operatore===o))),B]);
+ table("tProd",["Prodotto","Bottiglie","Venduto","Prezzo medio"],
+  PRODOTTI.map(p=>{const r=ps.filter(s=>s.prodotto===p.n);return[p.n,bot(r),eur(ven(r)),pm(r)]}).filter(x=>x[1]>0));
+ const bt=i=>i.tot?i.v+" bott.":String(i.v);
+ donut("dOp",OPERATORI.map(o=>({l:o,c:OPC[o],v:bot(ps.filter(s=>s.operatore===o))})),bt);
+ donut("dFas",fas.map((c,k)=>({l:fl(c),c:PAL[k%PAL.length],v:bot(fr(c))})),bt);
+ donut("dMet",METODI.map((m,k)=>({l:m,c:["#e8a800","#a593ff","#7ddc9c"][k],v:ven(ps.filter(s=>s.metodo===m))})),i=>i.tot?"€ "+Math.round(i.v).toLocaleString("it-IT"):eur(i.v));
+ const ms=last12(),mf=metodoF==="tutti"?"":"· solo "+metodoF.toLowerCase(),rs=m=>sales.filter(s=>s.data.slice(0,7)===m.key&&(metodoF==="tutti"||s.metodo===metodoF));
+ $("cmLbl").textContent="· ultimi 12 mesi "+mf;$("cpLbl").textContent="· ultimi 12 mesi "+mf;colChart(ms,rs);lineChart(ms,rs);for(const id of ["cMesi","cPrezzo"]){const el=$(id);el.scrollLeft=el.scrollWidth}
+ table("tMet",["Pagamento","Vendite","Bottiglie","Venduto","Commissioni"],
+  METODI.map(m=>{const r=ps.filter(s=>s.metodo===m);return[m,r.length,bot(r),eur(ven(r)),eur(sum(r,fee))]}).filter(x=>x[1]>0));
 }
 function cliHint(){const c=$("cliente").value.trim().toLowerCase(),h=$("cliHint");if(!c){h.textContent="";return}
  const r=sales.filter(s=>s.cliente.toLowerCase()===c&&s.id!==editId);if(!r.length){h.textContent="";return}
